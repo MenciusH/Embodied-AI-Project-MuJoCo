@@ -2,6 +2,31 @@
 
 任务是抓起红方块，避开绿方块，放入蓝色开口盒。桌面高度为 0.90 米。计分尚未接入。
 
+## 乙如何选择控制器
+
+**创建环境时用 `controller` 选择控制方式，复位时用 `layout` 选择物体布局。** 两者独立，任一控制器都可用于固定调试和随机实验，无需修改共享配置。
+
+| 乙希望控制什么 | `controller` | 每次传给 `env.step()` 的动作 |
+|---|---|---|
+| 已有 IK 求解器，按关节角度控制 | `JOINT_POSITION`（默认） | 8 维，7 个关节位置增量指令 + 夹爪 |
+| 直接控制夹爪末端的位置与姿态 | `OSC_POSE` | 7 维，3 个平移指令 + 3 个旋转指令 + 夹爪 |
+
+两种模式均接收归一化指令，范围为 `[-1, 1]`，最后一维 `+1` 闭合、`-1` 张开。不要直接传入绝对坐标或关节目标角度。
+
+```python
+from env import TabletopEnv
+
+mode = "OSC_POSE"  # 也可改为 "JOINT_POSITION"
+env = TabletopEnv("configs/scene.json", controller=mode)
+try:
+    env.reset(seed=0, layout="fixed")
+    print(mode, env.action_dim)  # OSC_POSE 为 7，JOINT_POSITION 为 8
+finally:
+    env.close()
+```
+
+切换控制器时需要重新创建环境，并同步调整动作维度。丙继续调用乙封装的四个动作原语，无需拼接底层动作向量。
+
 ## 复位时如何选择布局
 
 | 使用场景 | 调用方式 | 复位后的效果 |
