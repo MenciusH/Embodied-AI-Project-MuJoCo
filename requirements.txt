@@ -1,4 +1,4 @@
-# Python 3.10+。这是一个起步清单，成员按需增补并在 PR 说明。
+# 本项目的 LIBERO 环境要求 Python 3.11。安装步骤见 env/README.md。
 Pillow>=10
 matplotlib>=3.8
 pandas>=2.2

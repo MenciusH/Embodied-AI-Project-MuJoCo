@@ -12,6 +12,8 @@
 | 丙 · 视觉闭环 | 乙返回的最新双相机画面和执行结果，格式见[共享契约](../docs/附录-共享契约.md) | 与乙对齐帧路径，用画面判断是否抓空、是否重试。不要将仿真真值或终态评分用于决策 |
 | 丁 · 评测 | [终态计分](#终态计分)、[实验配置](../configs/experiments/README.md) | 在下一局复位前调用 `judge(env.get_state(), env.config)`，用相同种子对比实验组与基准组 |
 
+**额外实验与工具**　[黄色干扰方块](../configs/experiments/distractor.json)用于测试误抓，[全局视角遮挡](../configs/experiments/occlusion.json)用于测试局部画面缺失。可查看[实验预览方法](../configs/experiments/README.md)、[原生自动抓放演示](#实时三维演示)和[回归测试记录](#本机验证记录2026-12-17)。
+
 **本机验证范围**　24 项单元测试通过。基准组与物理扰动组各 15 个种子均通过离线抓放检查。检查使用仿真真值定位，演示使用预设坐标。正式视觉闭环成绩待全组联调后统计。
 
 **待确认**　请全组核对[共享契约中的 A-01、A-02、A-03、A-06 和 A-07](../docs/附录-共享契约.md)。甲后续配合排查环境问题并提供报告插图。
@@ -65,6 +67,33 @@
 **看视频时请区分固定布局和固定坐标。** 固定布局让每次复位后的方块位置相同，方便重复调试。原生演示 `native_demo.py` 预先设置了抓取点和放置点，用来验证夹爪能抓起方块、机械臂能到达盒子。画面中的双相机展示了动作过程，程序没有用图像定位或自动纠错。
 
 **乙接入正式控制时**，可参考原生演示的动作顺序，在自己的控制模块中用最新 RGB-D 画面估计抓取点。先用固定布局验证定位，再用 `env.reset(seed=i, layout="random")` 测试不同位置。只切换布局不会让预设坐标跟着方块移动，演示结果也不能计入正式 15 局成绩。
+
+### 乙如何获取位姿真值（仅限单元调试）
+
+调试时可以用仿真中的准确位置和朝向对照视觉估计，区分定位误差和控制误差。下面是独立的 Python 示例，在项目根目录激活虚拟环境后运行。仅在离线调试时显式打开示例中的 `debug_truth`，保留日志标记。
+
+```python
+from env import TabletopEnv
+
+debug_truth = True  # 仅用于这个离线测试，不要放进正式控制循环
+if debug_truth:
+    print("debug_truth=true | offline pose check")
+    env = TabletopEnv("configs/scene.json")
+    try:
+        env.reset(seed=0, layout="fixed")
+        for name in ("red_cube", "green_cube", "blue_box"):
+            body = env.data.body(name)
+            position_m = body.xpos.copy()
+            quaternion_wxyz = body.xquat.copy()
+            print(name, position_m, quaternion_wxyz)
+        print("TCP", env.data.site("gripper0_grip_site").xpos.copy())
+    finally:
+        env.close()
+```
+
+位置为世界坐标系下的 `[x, y, z]`（米），朝向为四元数 `[w, x, y, z]`。用 `.copy()` 保存当前读数，避免仿真推进后旧值跟着变化。
+
+**正式评测禁止乙、丙用物体真值进行定位、规划或纠错。** 目标位置应从最新 RGB-D 图像估计。乙仍可读取机械臂自身的 TCP 位姿做运动反馈。丁在局末将 `env.get_state()` 传给 `judge` 计分，结果不得反馈给控制或决策模块。
 
 ## 乙如何选择控制器
 
