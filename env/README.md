@@ -1,7 +1,40 @@
-# LIBERO 桌面环境交付 · 甲 → 乙
+# LIBERO 桌面环境使用指南
 
-默认使用 LIBERO Tabletop 的桌面任务：抓起红方块，避开绿方块，放入蓝色开口盒。
-桌面 z=0.90 米。scene.json 的 fixed_xy_m 与盒子 position_m 使用世界坐标。默认随机复位，可选固定位置；计分尚未接入。请按关节名称查询，勿假设 qpos 前七项属于机器人。
+任务是抓起红方块，避开绿方块，放入蓝色开口盒。桌面高度为 0.90 米。计分尚未接入。
+
+## 复位时如何选择布局
+
+| 使用场景 | 调用方式 | 复位后的效果 |
+|---|---|---|
+| 乙调试抓取 | `env.reset(seed=0, layout="fixed")` | 方块回到固定位置，换种子也不移动 |
+| 丁检查第 1 局 | `env.reset(seed=0)` | 默认按种子随机摆放，重复用同一种子可复现 |
+| 复查第 4 局（起始种子为 0） | `env.reset(seed=3, layout="random")` | 使用与该局相同的场景配置即可还原布局 |
+
+**乙调试时只在调用中指定 `fixed`，无需修改共享配置。** 选择顺序是本次调用的 `layout` → `configs/scene.json` 中的 `randomization.layout` → 默认值 `random`。单次覆盖只影响这一次复位。
+
+- `random` 从每个方块的 `initial_region` 抽取 x、y 和绕 +Z 轴的转角 yaw。蓝盒子位置、质量和摩擦系数保持不变。
+- `fixed` 使用每个方块的 `fixed_xy_m`。例如红方块为 `[-0.11, -0.075]`。省略该字段时取 `initial_region` 的 x、y 中点，红方块对应 `[-0.10, 0.00]`。固定模式下 yaw 为零。
+- 位置采用世界坐标，单位为米，角度单位为弧度。控制代码按名称查询关节，不能假定 `qpos` 前七项属于机械臂。
+
+### 丁如何安排 15 局
+
+正式评测前确认配置使用 `random`，每局通过控制器复位一次。若起始种子为 0，依次用 0 到 14。对照组复用同一组种子和布局配置，便于逐局比较。
+
+以下是仅检查初始化的示例，可在安装后从项目根目录运行。它不执行抓取或计分。
+
+```python
+from env import TabletopEnv
+
+env = TabletopEnv("configs/scene.json")
+try:
+    base_seed = 0
+    for i in range(15):
+        seed = base_seed + i
+        env.reset(seed=seed, layout="random")
+        print(f"第 {i + 1} 局已复位，seed={seed}")
+finally:
+    env.close()
+```
 
 ## 首次安装
 
@@ -35,7 +68,7 @@ python -m env.preview
 from env import TabletopEnv
 env = TabletopEnv("configs/scene.json", controller="JOINT_POSITION")
 try:
-    env.reset(seed=0)
+    env.reset(seed=0, layout="fixed")
     model, data = env.model, env.data
     tcp = data.site("gripper0_grip_site").xpos.copy()
     env.step([0.2, 0, 0, 0, 0, 0, 0, -1])
@@ -57,7 +90,7 @@ finally:
 from env import TabletopEnv
 env = TabletopEnv("configs/scene.json", controller="OSC_POSE")
 try:
-    env.reset(seed=1)
+    env.reset(seed=1, layout="fixed")
     for _ in range(8):
         env.step([0, 0, 0.2, 0, 0, 0, -1])  # 向世界 +Z 移动并张开夹爪
     print(env.data.site("gripper0_grip_site").xpos, env.gripper_width_m)
@@ -84,12 +117,8 @@ python -m env.smoke --controller OSC_POSE
 固定布局仅供联调。正式控制不能读 fixed_xy_m 或物体真值作为抓取目标。
 仅在固定布局下用 python -m env.check_scene 做几何抓放单测，显式读取真值，不可用于正式评测或自主纠错演示。
 
-## 15 局随机布局
-配置默认及省略 layout 时均使用 random。丁逐局调用
-`env.reset(seed=base_seed+i)`（i 为 0 到 14）。单次检查也可用
-`env.reset(seed=3, layout="fixed")`，下一次无覆盖的 reset 仍按配置。
-乙调试可显式选 fixed。省略 fixed_xy_m 时固定位置取 initial_region 的 x、y 中点，朝向为零。方块 x、y 为世界坐标（米），yaw 绕 +Z，单位弧度。
-当前只抽样位置与转角，不改变质量、摩擦或抓取偏移。盒子保持固定。
+## 随机布局的约束与验证
+
 按外接圆留出间距，红方块中心距盒壁至少 7 cm；两台相机均需容纳方块包围体。
 位置检查最多重采样 256 次，找不到布局时报错，不回退到固定场景。
 
