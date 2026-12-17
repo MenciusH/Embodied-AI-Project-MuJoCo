@@ -37,6 +37,7 @@ python -m eval.run --episodes 15 --seed 0
 | `logwriter.py` | 共享事件追加与运行上下文 |
 | `harness.py` | 单局循环、运行目录、异常中止 |
 | `metrics.py` | 原始事件到单局记录、summary、CSV 的校验与汇总 |
+| `compare.py` | 对照实验合规检查与基线/变体比较 |
 | `run.py` | 命令行入口 |
 | `test_*.py` | 不依赖真实环境的单元/端到端测试 |
 
@@ -123,6 +124,32 @@ logs/run_<时间>_<标签>/
   `model_id`/`prompt_version`/`judge_version`，汇总会报错，因为这已不是同一
   个实验条件。
 
+## 对照实验比较
+
+完成两组 run 后（例如基线和 `configs/experiments/grasp_offset.json`），用比较器
+核对是否满足单变量、同 seed、同代码/模型/ judge 的要求：
+
+```bash
+python -m eval.compare \
+  logs/run_20261220_150000_base \
+  logs/run_20261220_151000_offset \
+  --out logs/comparisons/base-vs-offset
+```
+
+比较器读取两轮的原始 JSONL 和 `config.json`，会拒绝以下情况：
+
+- 基准 seed 或局数不同；
+- 配置同时改了两个及以上字段；
+- 配置字段和 `prompt_version` 同时改变；
+- `git_commit`、`model_id`、`judge_version` 不同；
+- 两轮没有任何实验变量差异；
+- `summary.json` 与原始日志重算结果不一致。
+
+输出 `comparison.json`、`comparison.csv` 和 `comparison.md`，包含三项指标差值、
+15 局逐局配对、成功/失败配对计数和失败标签分布。当前比较器只支持同模型对照；
+模型更换还需要记录温度，当前日志契约没有这个字段，应另行补充。初始画面一致性
+不由本工具判定，仍需用 env 的变体检查或独立截图核对。
+
 ## 测试
 
 测试可用标准库运行；安装 pytest 后也可用 pytest：
@@ -141,6 +168,7 @@ python3 -m pytest -q eval
   输出 `run.json/config.json/episodes/*.jsonl/frames/summary.json/metrics.csv/failure_breakdown.csv`；
 - 未预期异常会中止并保留原始日志，不产生假 summary；
 - Controller 缺少 `frame_dir` 时在开始前失败，不创建假成绩。
+- 对照比较器拒绝多变量/不同代码、接受单配置变量和 prompt 变量，并生成三份比较文件。
 
 ## 仍待对齐
 
