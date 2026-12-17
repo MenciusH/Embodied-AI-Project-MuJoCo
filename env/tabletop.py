@@ -18,6 +18,15 @@ class TabletopEnv:
             config = json.loads(Path(config).read_text())
         self.config = config
         self.controller = controller
+        self._mask = None
+        rows = config.get("randomization", {}).get("global_mask_rows")
+        if rows is not None:
+            height = config["cameras"]["global"]["resolution"][1]
+            if (not isinstance(rows, list) or len(rows) != 2
+                    or not all(type(i) is int for i in rows)
+                    or not 0 <= rows[0] < rows[1] <= height):
+                raise ValueError("global_mask_rows must be [start, stop] within image height")
+            self._mask = slice(*rows)
         course = self.course = bddl is None
         if course:
             bddl = Path(__file__).with_name("cube.bddl")
@@ -89,7 +98,11 @@ class TabletopEnv:
             r.enable_depth_rendering()
         else:
             r.disable_depth_rendering()
-        return r.render().copy()
+        frame = r.render().copy()
+        if camera == "global" and self._mask is not None:
+            # 0 m denotes invalid depth. Never infer coordinates from masked pixels.
+            frame[self._mask] = 0
+        return frame
 
     def get_state(self):
         """Simulator snapshot for evaluation only."""

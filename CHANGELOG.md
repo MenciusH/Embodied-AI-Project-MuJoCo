@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- A-07 · 甲 · 2026-12-17（待确认）：新增固定、单项质量、单项摩擦、黄色干扰物、全局遮挡和偏移参数配置。新增 physics_only 和 global_mask_rows，遮挡深度 0 为无效值。默认场景不变。
+
 - A-06 · 甲 · 2026-12-17（待确认）：接入终态判定，课程快照追加计分数据，保留原向量前缀；新增可选 physics_enabled 和本局 physics_params，默认不改动力学。乙的动作与相机接口不变。
 
 - 2026-12-17：新增 `AGENTS.md`（≤200 行、≤8000 字符）与 `scripts/check_agents_md.py`；本地 `make lint`、pre-commit 与 CI 强制执行。

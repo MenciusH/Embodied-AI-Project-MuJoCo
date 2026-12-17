@@ -20,7 +20,7 @@ class Course_Tabletop(TASK_MAPPING["libero_tabletop_manipulation"]):
                    pos="0 -1 2", dir="-.4 .8 -1", diffuse=".26 .26 .28",
                    specular="0 0 0", castshadow="false")
         colors = {"red": ".93 .065 .055 1", "green": ".045 .68 .28 1",
-                  "blue": ".09 .42 .95 1"}
+                  "yellow": "1 .78 .03 1", "blue": ".09 .42 .95 1"}
         for obj in self.course["objects"]:
             name = obj["id"]
             x, y, z = np.array(obj["size_m"]) / 2

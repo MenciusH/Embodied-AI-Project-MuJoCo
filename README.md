@@ -52,7 +52,7 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 
 甲的 LIBERO Panda 桌面环境可独立运行。安装、相机、控制示例、计分和物理扰动请看[环境使用指南](env/README.md)。
 
-- `configs/scene.json` 是基准配置，`configs/experiments/physics.json` 用于物理扰动对照。
+- `configs/scene.json` 是基准配置，[实验配置目录](configs/experiments/README.md)列出 7 份变体、预览命令及需要组员配合的方案。
 - `env/judge.py` 已实现终态计分。控制、视觉决策和评测模块仍需联调，环境真值测试不得计入正式成绩。
 - `python -m eval.run --help` 可用；`python -m eval.run --episodes 15 --seed 0` 是最终目标的命令，现在会明确报"未实现"。
 - `make lint` 检查 AGENTS.md 的 200 行 / 8000 字符上限；`make verify` 同时做编译、lint 和评测 CLI 冒烟检查。

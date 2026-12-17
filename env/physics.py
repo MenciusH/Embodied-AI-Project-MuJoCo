@@ -17,8 +17,14 @@ class Physics:
         if not isinstance(enabled, bool):
             raise ValueError("physics_enabled must be a boolean")
 
+        only = options.get("physics_only")
+        if only is not None:
+            if enabled or only not in ("mass", "friction"):
+                raise ValueError("physics_only requires mass or friction and physics_enabled=false")
+            enabled = True
+
         def sample(key, stream, default):
-            if not enabled or key not in options:
+            if not enabled or key not in options or (only and only != key.removesuffix("_scale")):
                 return default
             bounds = np.asarray(options[key], dtype=float)
             if (bounds.shape != (2,) or not np.isfinite(bounds).all()

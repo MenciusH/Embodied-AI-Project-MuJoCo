@@ -135,14 +135,16 @@ print(result["stage"], result["stage_score"], result["verdict"])
 
 ### 物理参数对照实验
 
+[全部实验配置与预览命令](../configs/experiments/README.md)包含固定布局、单项物理扰动、联合压力测试、额外干扰物、全局视野遮挡和抓取偏移参数。遮挡组的全局深度为 0 的像素必须过滤。抓取偏移需要乙执行。
+
 | 用途 | 创建环境时传入的配置 | 每局复位效果 |
 |---|---|---|
 | 乙调试、丁的基准组 | [scene.json](../configs/scene.json) | 默认随机布局，质量和摩擦保持基准值 |
 | 丁的联合压力测试 | [physics.json](../configs/experiments/physics.json) | 相同种子保持布局，额外改变质量和摩擦 |
 
-两个文件仅 `randomization.physics_enabled` 不同，缺省或 false 关闭。开启后每局按种子独立均匀抽取两项参数。两方块共用 0.8–1.2 倍质量倍率（各 40–60 克），转动惯量同比缩放。两方块和桌面共用 0.4–1.0 的滑动摩擦系数。缺少某项范围时该项维持基准值。盒子、指垫和机械臂参数保持不变。复位从基准值重新计算，不会累乘。
+上表两个文件仅 `randomization.physics_enabled` 不同，缺省或 false 关闭。开启后每局按种子独立均匀抽取两项参数。两方块共用 0.8–1.2 倍质量倍率（各 40–60 克），转动惯量同比缩放。两方块和桌面共用 0.4–1.0 的滑动摩擦系数。缺少某项范围时该项维持基准值。盒子、指垫和机械臂参数保持不变。复位从基准值重新计算，不会累乘。
 
-丁可在复位后记录 `env.physics_params`，其中含开关、质量倍率、各方块千克质量及滑动摩擦系数。两组使用相同代码、模型与种子 0–14。若要单独研究质量，开启开关并删除 `friction` 范围。单独研究摩擦则删除 `mass_scale`。不要用联合实验推断单项影响。
+丁可在复位后记录 `env.physics_params`，其中含开关、质量倍率、各方块千克质量及滑动摩擦系数。两组使用相同代码、模型与种子 0–14。单项实验直接选择 [mass.json](../configs/experiments/mass.json) 或 [friction.json](../configs/experiments/friction.json)，分别用 `physics_only` 指定单项，联合开关保持关闭。不要用联合实验推断单项影响。
 
 每局上限 `max_total_steps=240`，高于三步任务建议的 216。步数与重试由上层控制和评测模块管理。
 
@@ -268,7 +270,8 @@ python -m env.smoke --controller OSC_POSE
 
 | 命令 | 本机结果 |
 |---|---|
-| `python -m pytest -q env` | 17 项通过，覆盖计分边界、不叠加、随机复现和恢复默认参数 |
+| `python -m pytest -q env` | 24 项通过，覆盖计分边界、不叠加、随机复现和恢复默认参数 |
+| `python -m env.check_variants` | 15 个种子的额外干扰物与全局遮挡画面检查通过 |
 | `python -m env.smoke` | 两种控制器均 PASS，检查夹爪和双相机输出 |
 | `python -m env.check_cameras` | 每台 30 个深度样本，最大误差全局约 0.0049 毫米、腕部约 0.0013 毫米 |
 | `python -m env.check_layouts` | 基准组 15 个种子均通过可见性、可达性和 0 → 50 → 100 分检查 |
