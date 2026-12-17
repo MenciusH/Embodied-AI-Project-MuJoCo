@@ -1,4 +1,4 @@
-"""Save the two fixed-scene camera views for inspection."""
+"""Save the two configured scene camera views for inspection."""
 from pathlib import Path
 import numpy as np
 from PIL import Image

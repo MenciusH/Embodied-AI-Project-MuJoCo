@@ -1,7 +1,7 @@
 # LIBERO 桌面环境交付 · 甲 → 乙
 
-默认使用 LIBERO Tabletop 的固定桌面任务：抓起红方块，避开绿方块，放入蓝色开口盒。
-桌面 z=0.90 米。scene.json 的 fixed_xy_m 与盒子 position_m 使用世界坐标。默认固定复位，可选随机位置；计分尚未接入。请按关节名称查询，勿假设 qpos 前七项属于机器人。
+默认使用 LIBERO Tabletop 的桌面任务：抓起红方块，避开绿方块，放入蓝色开口盒。
+桌面 z=0.90 米。scene.json 的 fixed_xy_m 与盒子 position_m 使用世界坐标。默认随机复位，可选固定位置；计分尚未接入。请按关节名称查询，勿假设 qpos 前七项属于机器人。
 
 ## 首次安装
 
@@ -85,11 +85,10 @@ python -m env.smoke --controller OSC_POSE
 仅在固定布局下用 python -m env.check_scene 做几何抓放单测，显式读取真值，不可用于正式评测或自主纠错演示。
 
 ## 15 局随机布局
-乙调试保留 fixed。丁加载 JSON 后在构造环境前设置
-`config["randomization"]["layout"] = "random"`，逐局调用
+配置默认及省略 layout 时均使用 random。丁逐局调用
 `env.reset(seed=base_seed+i)`（i 为 0 到 14）。单次检查也可用
-`env.reset(seed=3, layout="random")`，下一次无覆盖的 reset 仍按配置。
-不要只改变 seed 而忘记启用随机模式。方块 x、y 为世界坐标（米），yaw 绕 +Z，单位弧度。
+`env.reset(seed=3, layout="fixed")`，下一次无覆盖的 reset 仍按配置。
+乙调试可显式选 fixed。省略 fixed_xy_m 时固定位置取 initial_region 的 x、y 中点，朝向为零。方块 x、y 为世界坐标（米），yaw 绕 +Z，单位弧度。
 当前只抽样位置与转角，不改变质量、摩擦或抓取偏移。盒子保持固定。
 按外接圆留出间距，红方块中心距盒壁至少 7 cm；两台相机均需容纳方块包围体。
 位置检查最多重采样 256 次，找不到布局时报错，不回退到固定场景。

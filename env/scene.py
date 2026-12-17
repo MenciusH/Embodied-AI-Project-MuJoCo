@@ -1,4 +1,5 @@
 """Build course objects in the LIBERO tabletop arena before MJCF compilation."""
+from .layout import fixed_xy
 from xml.etree.ElementTree import SubElement
 import numpy as np
 from libero.libero.envs.bddl_base_domain import register_problem, TASK_MAPPING
@@ -27,7 +28,7 @@ class Course_Tabletop(TASK_MAPPING["libero_tabletop_manipulation"]):
             props = dict(type="box", group="1", rgba=colors[obj["color"]],
                          friction=vec([obj["friction"], .005, .0001]))
             if obj["kind"] == "cube":
-                body.set("pos", vec([*obj["fixed_xy_m"], self.table_offset[2]+z]))
+                body.set("pos", vec([*fixed_xy(obj), self.table_offset[2]+z]))
                 SubElement(body, "freejoint", name=name+"_free")
                 inertia = obj["mass_kg"] * np.array([y*y+z*z,x*x+z*z,x*x+y*y])/3
                 SubElement(body, "inertial", pos="0 0 0", mass=str(obj["mass_kg"]),

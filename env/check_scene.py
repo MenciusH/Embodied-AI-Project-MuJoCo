@@ -12,6 +12,7 @@ def check():
     out = Path("runs/course")
     out.mkdir(parents=True, exist_ok=True)
     try:
+        env.reset(seed=0, layout="fixed")
         tcp = env.data.site("gripper0_grip_site")
         print("debug_truth=true | fixed layout unit test only")
         cube = env.data.body("red_cube")

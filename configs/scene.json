@@ -157,7 +157,7 @@
     }
   },
   "randomization": {
-    "layout": "fixed",
+    "layout": "random",
     "friction": [
       0.4,
       1.0

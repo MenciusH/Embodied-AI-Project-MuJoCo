@@ -4,6 +4,13 @@ import mujoco as mj
 import numpy as np
 
 
+def fixed_xy(obj):
+    """Use the configured center or the midpoint of the allowed XY region."""
+    if "fixed_xy_m" in obj:
+        return obj["fixed_xy_m"]
+    return [np.mean(obj["initial_region"][axis]) for axis in ("x", "y")]
+
+
 def in_frame(env, center, half):
     # Enclose any yaw in a square. Reject even partially cropped cubes.
     points = center + np.array(list(product((-1,1), repeat=3))) * half
@@ -42,7 +49,7 @@ def place(env, seed, layout):
                 region = o["initial_region"]
                 x,y,yaw = (rng.uniform(*region[k]) for k in ("x","y","yaw"))
             else:
-                x,y = o["fixed_xy_m"]
+                x,y = fixed_xy(o)
                 yaw = 0.
             xy = np.array([x,y])
             radius = np.linalg.norm(o["size_m"][:2])/2

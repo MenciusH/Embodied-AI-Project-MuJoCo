@@ -57,7 +57,7 @@ class TabletopEnv:
         self.backend.env.robots[0].gripper.current_action[:] = 0
         if self.course:
             from .layout import place
-            default = self.config.get("randomization", {}).get("layout", "fixed")
+            default = self.config.get("randomization", {}).get("layout", "random")
             place(self, seed, default if layout is None else layout)
 
     def step(self, action):
