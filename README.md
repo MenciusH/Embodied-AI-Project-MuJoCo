@@ -6,6 +6,8 @@
 - **共享契约**：v1.0（拟冻结；接口冻结与第一次合体：2026-12-18）
 - **远端**：<https://github.com/MenciusH/Embodied-AI-Project-MuJoCo>
 
+**甲已完成桌面环境和终态计分，可开始联调。** 查看[甲的交付清单与分工](env/README.md#甲的交付清单与分工) · [13 秒抓放演示](env/media/panda_grasp.mp4) · [实验配置](configs/experiments/README.md)
+
 ## 先读
 
 按顺序读这三份，先对齐"为什么这么分"和"接口长什么样"，再写代码：
