@@ -1,4 +1,5 @@
 """Build course objects in the LIBERO tabletop arena before MJCF compilation."""
+from pathlib import Path
 from .layout import fixed_xy
 from xml.etree.ElementTree import SubElement
 import numpy as np
@@ -9,6 +10,14 @@ def vec(a):
     return " ".join(map(str, a))
 
 
+def texture_path(filename, assets):
+    # LIBERO splits paths at "/" and may leave only the basename on Windows.
+    path = Path(filename.replace("\\", "/"))
+    if not path.is_absolute():
+        path = Path(assets) / "textures" / path.name
+    return path.resolve(strict=True).as_posix()
+
+
 @register_problem
 class Course_Tabletop(TASK_MAPPING["libero_tabletop_manipulation"]):
     def __init__(self, *args, course_config, **kwargs):
@@ -16,6 +25,8 @@ class Course_Tabletop(TASK_MAPPING["libero_tabletop_manipulation"]):
         super().__init__(*args, **kwargs)
 
     def _load_objects_in_arena(self, arena):
+        for texture in arena.asset.findall("texture[@file]"):
+            texture.set("file", texture_path(texture.get("file"), self.custom_asset_dir))
         SubElement(arena.worldbody, "light", name="fill", directional="true",
                    pos="0 -1 2", dir="-.4 .8 -1", diffuse=".26 .26 .28",
                    specular="0 0 0", castshadow="false")

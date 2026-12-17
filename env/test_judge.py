@@ -9,7 +9,7 @@ from env import TabletopEnv
 from env.judge import Terminal, _TAG, judge
 
 ROOT = Path(__file__).parents[1] / "configs"
-CONFIG = json.loads((ROOT / "scene.json").read_text())
+CONFIG = json.loads((ROOT / "scene.json").read_text(encoding="utf-8-sig"))
 HELD = Terminal(.2, 0, .1, .1, .04, True, True)
 PLACED = Terminal(0, 0, 0, .01, .078, False, False)
 
@@ -54,7 +54,7 @@ def test_old_snapshot_rejected():
 
 def test_physics_reset_and_snapshot():
     print("debug_truth=true | offline dynamics regression")
-    cfg = json.loads((ROOT / "experiments/physics.json").read_text())
+    cfg = json.loads((ROOT / "experiments/physics.json").read_text(encoding="utf-8-sig"))
     settings = cfg["randomization"]
     settings["physics_enabled"] = False
     assert cfg == CONFIG

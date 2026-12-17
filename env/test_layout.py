@@ -10,7 +10,7 @@ from env import TabletopEnv
 
 @pytest.mark.parametrize("omit_optional", [False, True])
 def test_reset_modes(omit_optional):
-    config = json.loads((Path(__file__).parents[1]/"configs/scene.json").read_text())
+    config = json.loads((Path(__file__).parents[1]/"configs/scene.json").read_text(encoding="utf-8-sig"))
     if omit_optional:
         config["randomization"].pop("layout", None)
         for obj in config["objects"]:

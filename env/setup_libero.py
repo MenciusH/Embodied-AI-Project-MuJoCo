@@ -15,6 +15,8 @@ def main():
         subprocess.run(["git", "init", str(root)], check=True)
         subprocess.run(["git", "-C", str(root), "remote", "add", "origin", URL], check=True)
     cmd = ["git", "-C", str(root)]
+    if sys.platform == "win32":
+        cmd.extend(["-c", "core.longpaths=true"])
     if not (root / ".git").exists():
         raise SystemExit(f"Expected a Git checkout at {root}")
     head = subprocess.run(cmd + ["rev-parse", "--verify", "--quiet", "HEAD"],

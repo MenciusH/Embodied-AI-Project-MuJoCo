@@ -12,10 +12,13 @@ class TabletopEnv:
     def __init__(self, config, *, controller="OSC_POSE", bddl=None):
         import sys
         os.environ.setdefault("LIBERO_CONFIG_PATH", str(Path(sys.prefix) / "libero_config"))
+        # Avoid robosuite forcing EGL on a Linux desktop with an X display.
+        if sys.platform.startswith("linux") and os.environ.get("DISPLAY"):
+            os.environ.setdefault("MUJOCO_GL", "glx")
         from libero.libero.envs.env_wrapper import ControlEnv
         from .scene import calibrate
         if isinstance(config, (str, Path)):
-            config = json.loads(Path(config).read_text())
+            config = json.loads(Path(config).read_text(encoding="utf-8-sig"))
         self.config = config
         self.controller = controller
         self._mask = None

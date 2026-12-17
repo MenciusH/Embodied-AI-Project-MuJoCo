@@ -86,7 +86,7 @@ if __name__ == "__main__":
     try:
         assert e.config["randomization"].get("physics_enabled", False) == args.physics
         rows = []
-        with (out/"checks.csv").open("w") as f:
+        with (out/"checks.csv").open("w", encoding="utf-8", newline="") as f:
             for seed in range(15):
                 row = measure(e,seed,out)
                 if seed == 0:

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 2026-12-17 · 甲：补充 Windows、macOS、Linux 安装与排错说明，处理 UTF-8 配置、材质路径、Windows 虚拟环境 DLL 与渲染选项、Linux X11 默认后端。新增兼容性测试。Windows 和 Linux 实机验证待联调。
+
 - A-07 · 甲 · 2026-12-17（待确认）：新增固定、单项质量、单项摩擦、黄色干扰物、全局遮挡和偏移参数配置。新增 physics_only 和 global_mask_rows，遮挡深度 0 为无效值。默认场景不变。
 
 - A-06 · 甲 · 2026-12-17（待确认）：接入终态判定，课程快照追加计分数据，保留原向量前缀；新增可选 physics_enabled 和本局 physics_params，默认不改动力学。乙的动作与相机接口不变。

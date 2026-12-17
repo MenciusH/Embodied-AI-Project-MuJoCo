@@ -14,7 +14,7 @@
 
 **额外实验与工具**　[黄色干扰方块](../configs/experiments/distractor.json)用于测试误抓，[全局视角遮挡](../configs/experiments/occlusion.json)用于测试局部画面缺失。可查看[实验预览方法](../configs/experiments/README.md)、[原生自动抓放演示](#实时三维演示)和[回归测试记录](#本机验证记录2026-12-17)。
 
-**本机验证范围**　24 项单元测试通过。基准组与物理扰动组各 15 个种子均通过离线抓放检查。检查使用仿真真值定位，演示使用预设坐标。正式视觉闭环成绩待全组联调后统计。
+**本机验证范围**　27 项单元测试通过。基准组与物理扰动组各 15 个种子均通过离线抓放检查。检查使用仿真真值定位，演示使用预设坐标。正式视觉闭环成绩待全组联调后统计。
 
 **待确认**　请全组核对[共享契约中的 A-01、A-02、A-03、A-06 和 A-07](../docs/附录-共享契约.md)。甲后续配合排查环境问题并提供报告插图。
 
@@ -193,22 +193,59 @@ print(result["stage"], result["stage_score"], result["verdict"])
 
 ## 首次安装
 
-使用 Python 3.11 和 Git。在含 requirements.txt 的项目根目录运行。首次安装需联网获取官方 LIBERO 场景资源，无需训练数据或 API 密钥。建议用独立目录试跑，避免覆盖正在开发的代码。
+使用 **Python 3.11、Git 和独立的 venv**。在含 `requirements.txt` 的仓库根目录打开终端。每位组员在自己的机器上创建环境，首次安装需要联网，不需要训练数据或 API 密钥。安装脚本会下载指定版本的 LIBERO（`8f1084e3132a39270c3a13ebe37270a43ece2a01`）到虚拟环境内。已有可用的项目环境时，直接激活后重新运行 `python env/setup_libero.py`，无需重建。
+
+### Windows（PowerShell）
+
+建议使用较短的本地路径，例如 `C:\work\tabletop`。下面用解释器完整相对路径，不需要修改 PowerShell 执行策略。
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe env\setup_libero.py
+.\.venv\Scripts\python.exe -m env.smoke
+.\.venv\Scripts\python.exe -m env.preview
+```
+
+可选运行 `.\.venv\Scripts\Activate.ps1`。若未激活，后文命令中的 `python` 一律替换为 `.\.venv\Scripts\python.exe`。没有 `py` 时可先检查 `python --version`，确认为 3.11 后用 `python` 替代 `py -3.11`。
+
+Windows 安装脚本仅在本虚拟环境内为 robosuite 1.4.1 补齐它查找的 `utils/mujoco.dll`（来自已装的 mujoco 包），并在缺少 `macros_private.py` 时写入 `MUJOCO_GPU_RENDERING = False`，避免强制使用 EGL。已有配置会保留。脚本仅对 LIBERO 的 Git 调用开启长路径支持，不改系统 Git 设置。
+
+### macOS 和 Linux 桌面
 
 ```bash
-uv venv --python 3.11 .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
-uv pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python env/setup_libero.py
 python -m env.smoke
 python -m env.preview
 ```
 
-没有 uv 时，用 `python3.11 -m venv .venv` 替换第一行，激活后将第三行换为 `python -m pip install -r requirements.txt`。Windows PowerShell 激活命令为 `.venv\Scripts\Activate.ps1`。
-脚本固定 LIBERO 版本 8f1084e3132a39270c3a13ebe37270a43ece2a01，资源放在当前虚拟环境内。请勿复制别人的虚拟环境。
-如果另设过 LIBERO_CONFIG_PATH，请先取消该变量。需要支持 OpenGL 的图形环境。
+使用 uv 时，将创建命令换为 `uv venv --python 3.11 .venv`，安装依赖换为 `uv pip install -r requirements.txt`。macOS 的原生面板演示请使用项目的普通 Python 运行 `python -m env.native_demo`。
 
-**验收**　终端显示 JOINT_POSITION PASS 和 OSC_POSE PASS，打开 runs/course/global.png、wrist.png 可看到红绿方块和蓝盒子。测试是离屏渲染，不弹出窗口。若只有 --no-camera 能通过，先排查图形环境。Mac 可能提示深度精度受限，视觉定位需另行标定。
+### Linux 无桌面服务器
+
+按上面的步骤完成安装。先运行 `python -m env.smoke --no-camera` 检查控制。若服务器具备可用的 EGL 驱动，可在启动进程前指定离屏渲染后端。软件渲染可在已安装 OSMesa 的机器上将下列 `egl` 改为 `osmesa`。原生交互窗口需要桌面显示。
+
+```bash
+MUJOCO_GL=egl python -m env.smoke
+MUJOCO_GL=egl python -m env.preview
+```
+
+### 验收和排错
+
+验收时应看到 `JOINT_POSITION PASS` 和 `OSC_POSE PASS`。预览命令只写文件，查看 `runs/course/global.png`、`runs/course/wrist.png` 和同名深度数组。再运行 `python -m env.check_cameras` 验证相机标定。
+
+| 现象 | 排查步骤 |
+|---|---|
+| 找不到 mujoco、libero 或 env | 在仓库根目录运行 `python -c "import sys; print(sys.executable, sys.version)"`，确认指向本项目的 3.11 虚拟环境。VS Code 选择同一解释器，按模块方式运行。先安装依赖，再运行安装脚本 |
+| 安装后仍指向旧 LIBERO 路径 | 新终端里清除自定义的 `LIBERO_CONFIG_PATH` 后重试。PowerShell 用 `Remove-Item Env:LIBERO_CONFIG_PATH -ErrorAction SilentlyContinue`，macOS/Linux 用 `unset LIBERO_CONFIG_PATH` |
+| 中文配置解码失败、材质找不到 | JSON 保存为 UTF-8，可带 BOM。确认 Git 下载完整，重新运行安装脚本。Windows 可在较短的英文路径下新建虚拟环境排查第三方路径限制 |
+| Windows 报 DLL 不一致或 EGL 无效 | 不要从网上单独下载 DLL。使用干净的 3.11 venv 重新安装。已有自定义宏时检查 GPU 选项，并清除手动设置的 `MUJOCO_GL=egl` |
+| 仅 `--no-camera` 通过 | 检查桌面会话和 OpenGL 驱动。Linux X11 默认选择 GLX，显式指定的后端优先。macOS 可能提示深度精度受限，请结合相机测试判断 |
+
+**验证范围**　macOS 本机已在含中文和空格的临时目录中，使用缓存依赖和本地固定版本 LIBERO 重建虚拟环境，验证了安装脚本、双控制器、双相机及两组离线抓放。Windows DLL 与宏配置使用模拟文件测试，未加载真实 Windows DLL。Windows 和 Linux 的说明供组员联调，暂未在这两个系统实机验收。遇到问题请记录系统、Python 版本、执行命令和完整报错。
 
 ## 乙需要对接的部分
 
@@ -313,7 +350,7 @@ python -m env.smoke --controller OSC_POSE
 
 | 命令 | 本机结果 |
 |---|---|
-| `python -m pytest -q env` | 24 项通过，覆盖计分边界、不叠加、随机复现和恢复默认参数 |
+| `python -m pytest -q env` | 27 项通过，覆盖跨平台路径与配置、计分边界、不叠加、随机复现和恢复默认参数 |
 | `python -m env.check_variants` | 15 个种子的额外干扰物与全局遮挡画面检查通过 |
 | `python -m env.smoke` | 两种控制器均 PASS，检查夹爪和双相机输出 |
 | `python -m env.check_cameras` | 每台 30 个深度样本，最大误差全局约 0.0049 毫米、腕部约 0.0013 毫米 |

@@ -9,7 +9,7 @@ from env import TabletopEnv
 from env.judge import judge
 
 ROOT = Path(__file__).parents[1] / "configs"
-BASE = json.loads((ROOT / "scene.json").read_text())
+BASE = json.loads((ROOT / "scene.json").read_text(encoding="utf-8-sig"))
 
 
 def positions(env):
@@ -40,7 +40,7 @@ def reference():
 ])
 def test_variant(name, field, reference):
     path = ROOT / "experiments" / f"{name}.json"
-    cfg = json.loads(path.read_text())
+    cfg = json.loads(path.read_text(encoding="utf-8-sig"))
     if field == "objects":
         assert cfg["objects"].pop()["id"] == "yellow_cube"
     else:
