@@ -67,6 +67,8 @@ class TabletopEnv:
         if action.shape != low.shape or not np.all((action >= low) & (action <= high)):
             raise ValueError(f"Expected normalized action with shape {low.shape}")
         self.backend.step(action)
+        # Refresh TCP and wrist pose at the final qpos without advancing time.
+        self.backend.env.sim.forward()
 
     def render(self, camera, depth=False):
         import mujoco

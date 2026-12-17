@@ -84,8 +84,26 @@ python -m env.preview
 
 任选一种控制器实现四个动作原语。建议先跑 OSC_POSE，已有 IK 代码可选 JOINT_POSITION。
 `reset`、`step` 均不返回帧，动作后主动调用 `render` 获取新图。由乙把数组保存成每步唯一的帧路径，再根据共享契约返回给丙。
-需要抓取扰动时，乙从 config["randomization"].get("grasp_offset_m", 0.0) 读取并应用，环境不会叠加。
+甲提供可选的米制偏移量 `config.get("randomization", {}).get("grasp_offset_m", 0.0)`。乙在抓取规划中应用，环境不会移动物体或重复叠加。偏移方向、触发次数仍待甲乙确认。
 请确认控制器、图像读写和 TCP 约定；反馈时附系统版本、失败命令与完整报错。
+
+### TCP 和相机标定
+
+当前使用 LIBERO / Robosuite 的 Panda，关节和执行器采用下列模型名称。
+TCP site 为 `gripper0_grip_site`，相对父坐标系 `gripper0_eef` 的位置为 [0, 0, 0] 米，四元数 wxyz 为 [1, 0, 0, 0]。零偏移仅针对该父坐标系。直接读取 site 的世界位姿即可，无需额外补偿指长。
+每次 `env.step()` 后，环境已刷新末端和腕部相机位姿。记录历史值时请调用 `.copy()`。
+
+| 相机调用名 | 模型名称 | 安装参考系 | RGB 和深度分辨率（宽 × 高） |
+|---|---|---|---|
+| global | agentview | world | 640 × 480 |
+| wrist | robot0_eye_in_hand | robot0_right_hand | 320 × 240 |
+
+按当前配置，复位时两台相机的几何视野都覆盖红绿方块的整个 initial_region，已按任意水平转角的包围体检查四角。机械臂运动后可能遮挡，使用最新帧及对应时刻的相机位姿。全局深度可供粗定位。
+深度值为沿相机光轴的正深度（米）。反投影时使用相机局部 -Z 方向，图像向下为局部 -Y。
+
+在项目根目录运行 `python -m env.check_cameras` 可复查上述几何关系。该离线测试读取真值，
+对种子 0–14 的两块方块上表面中心附近各采一个像素，每台相机共 30 个样本，
+与几何平面比较，要求误差小于 2 毫米。该检查不衡量视觉识别或实际抓取精度。
 
 ## 乙的调用示例
 
@@ -106,7 +124,7 @@ finally:
 - JOINT_POSITION 的低层 step 每次推进 0.05 秒。前 7 维是 [-1,1] 的相对位置指令，乘 0.05 得到目标增量（弧度）。若 IK 给出绝对目标角，用 clip((目标角 - 当前角)/0.05, -1, 1) 循环反馈。第 8 维 +1 闭合、-1 张开，需多步。乙自行封装上层字典动作及帧保存。
 - 手臂关节 robot0_joint1 至 robot0_joint7，执行器 robot0_torq_j1 至 robot0_torq_j7 是力矩执行器，禁止将角度直接写入 data.ctrl。
 - 夹爪关节 gripper0_finger_joint1/2，执行器 gripper0_gripper_finger_joint1/2。TCP 为 gripper0_grip_site。
-- global 对应 agentview，wrist 对应 robot0_eye_in_hand。位姿取 data.camera(实际名称).xpos 和 xmat，垂直视场角取 model.camera(实际名称).fovy。深度图尚未验证测距精度。
+- global 对应 agentview，wrist 对应 robot0_eye_in_hand。位姿取 data.camera(实际名称).xpos 和 xmat，垂直视场角取 model.camera(实际名称).fovy。深度抽样验证见上文。
 - get_state() 返回仿真快照，仅供评测侧，控制不得读取物体真值。reset 会设置 Python 和 NumPy 全局随机种子，建议单进程单环境。grasp_offset_m 仅预留给乙。
 
 ## 可选的末端控制模式
