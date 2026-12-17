@@ -1,0 +1,99 @@
+# Embodied-AI-Project-MuJoCo
+
+具身智能课程大作业：在 MuJoCo 里搭一个带机械臂的桌面抓取放置场景，用视觉语言大模型做规划与状态检查，用逆运动学原语或开源策略做底层控制，形成能发现抓空、抓错、偏移并自主恢复的闭环。
+
+- **仓库初始化**：2026-12-17
+- **共享契约**：v1.0（拟冻结；接口冻结与第一次合体：2026-12-18）
+- **远端**：<https://github.com/MenciusH/Embodied-AI-Project-MuJoCo>
+
+## 先读
+
+按顺序读这三份，先对齐"为什么这么分"和"接口长什么样"，再写代码：
+
+1. [大作业解读与四人分工方案](docs/大作业解读与四人分工方案.md)：题目、术语、系统图、生命周期、四人分工与时间线。
+2. [附录：共享契约](docs/附录-共享契约.md)：判定权责、配置、动作接口、错误码、日志、评测入口、冻结流程与签字表。
+3. [CHANGELOG.md](CHANGELOG.md)：本仓库的契约变更记录。
+
+## 角色与目录
+
+| 成员 | 目录 / 产物 | 本周从哪开始 |
+| --- | --- | --- |
+| 甲 环境与场景 | `env/`、`configs/` | 场景 MJCF、两台相机、`configs/scene.json`、`env/judge.py` |
+| 乙 底层控制 | `control/`（不含 `agent/`） | `control/controller.py`：`reset`、`step`、四个动作原语、三个执行错误码 |
+| 丙 大模型闭环 | `control/agent/` | `state_check.py`、`run_episode.py`、提示词与恢复状态机 |
+| 丁 评测与分析 | `eval/`、最终日志 | `eval/run.py`、`eval/logwriter.py`、15 局统计、对照实验与报告图表 |
+
+README 由丁继续维护；各人先补自己目录下的接口桩，再实现功能。
+
+```text
+.
+├── docs/                    # 共享文档；接口以附录为准
+├── configs/
+│   ├── scene.json           # 契约样例配置（甲维护）
+│   └── experiments/         # 对照实验变体（甲维护、丁使用）
+├── env/                     # 甲：环境、相机、判定函数
+├── control/                 # 乙：动作原语与执行错误码
+│   └── agent/               # 丙：提示词、状态检查、恢复状态机
+├── eval/                    # 丁：评测入口、日志写入、统计
+├── logs/                    # 运行产物；默认不进 Git
+├── requirements.txt
+├── CHANGELOG.md
+└── .gitignore
+```
+
+## 现在有什么
+
+这是契约与目录骨架，不是可运行系统：
+
+- `configs/scene.json` 是附录里的样例配置，可直接用于对齐字段。
+- `env/judge.py`、`control/controller.py`、`control/agent/state_check.py`、`control/agent/run_episode.py`、`eval/run.py`、`eval/logwriter.py` 都是接口桩；调用会抛出 `NotImplementedError`，消息里写明负责人。
+- 目前没有仿真场景、策略权重、提示词和大模型接入。这些由四人在冻结后按分工补齐。
+- `python -m eval.run --help` 可用；`python -m eval.run --episodes 15 --seed 0` 是最终目标的命令，现在会明确报"未实现"。
+
+## 开始工作
+
+```bash
+git clone https://github.com/MenciusH/Embodied-AI-Project-MuJoCo.git
+cd Embodied-AI-Project-MuJoCo
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m eval.run --help
+```
+
+然后按角色建分支，例如：
+
+```bash
+git switch -c feature/a-env-scene
+git switch -c feature/b-control-primitives
+git switch -c feature/c-state-machine
+git switch -c feature/d-eval-harness
+```
+
+对 main 只通过 Pull Request 合并；跨目录改动先开 Issue 或群内说明，至少一位其他成员 review；契约变更按附录第 5.2 节处理。
+
+## 协作约定
+
+- **接口冻结前**（2026-12-18 前）：优先把签名、字段、桩和样例补齐，允许桩实现；冻结后只做向后兼容的新增。
+- **契约变更必须同步**：改 `docs/附录-共享契约.md` 和 `CHANGELOG.md`，说明影响的生产者、消费者与迁移方式；破坏性变更升版本并四人确认。
+- **决策落到文档**：会上的决定写进文档或 CHANGELOG，聊天记录不算文档；周一、周四各一次短会，其余异步。
+- **不要越权读真值**：甲判定函数只供丁计分；丙只看最新画面与执行结果；乙运行期不读目标物体真值位姿；`debug_truth` 只给单元测试并必须记日志。
+- **不要提交**：课程 PDF、API 密钥、`.env`、模型权重、TB 级数据，以及未经筛选的运行日志/截图。
+- **日志路径**：日常 `logs/` 默认被忽略；最终由丁在提交前整理 **15 局原始日志**与报告用关键帧，再单独入库，见 `logs/README.md`。
+
+## 关键节点
+
+| 日期 | 节点 |
+| --- | --- |
+| 2026-12-18 | 接口冻结（v1.0）+ 第一次合体；之后只允许向后兼容的增补 |
+| 2026-12-20 | 打通主干：指令 → 拆解 → 动作 |
+| 2026-12-28 | 初步成果：完整链路 + 一次自动恢复 |
+| 2027-01-03 | 功能冻结；正式对照实验开跑 |
+| 2027-01-10 | 数据冻结：15 局成绩、对照数据、失败案例入库 |
+| 2027-01-17 | 提交：报告、录屏、代码与 15 局日志 |
+
+完整时间线与任务拆分见主文档第七节；若实际进度与节点冲突，先改文档和 CHANGELOG，不要只在聊天里改口径。
+
+## 参考材料
+
+课程作业 PDF 与课程讲义保留在本地工作区，不纳入本仓库（见 `.gitignore`）；需要共享时由组长单独提供。题目要求与评分口径以课程 PDF 为准。

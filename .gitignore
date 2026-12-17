@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+
+# Heavy artifacts
+models/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Runtime artifacts; 丁 curates final 15-episode logs separately
+logs/*
+!logs/README.md
+runs/
+
+# Course materials kept locally, not part of the project source
+/MuJoCo桌面操作闭环控制_课程大作业.pdf
+/具身智能机器人训练与虚实迁移-Week*.pdf
