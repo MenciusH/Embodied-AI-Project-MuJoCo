@@ -42,8 +42,8 @@ def controlled_scene():
         model.geom_rgba[model.geom_group == 0, 3] = 0
         model.stat.center[:] = [-.22, .05, 1.12]
         model.stat.extent = 1.18
-        model.vis.global_.azimuth = 112
-        model.vis.global_.elevation = -26
+        model.vis.global_.azimuth = 105
+        model.vis.global_.elevation = -34
         view = mj.MjData(model)
         view.qpos[:] = initial
         mj.mj_forward(model, view)
@@ -89,4 +89,6 @@ def controlled_scene():
 
 if __name__ == "__main__":
     with controlled_scene() as (model, data):
-        mj.viewer.launch(model, data, show_left_ui=True, show_right_ui=True)
+        # A nonempty scene path makes the native viewer align its free camera on load.
+        mj.viewer.launch(loader=lambda: (model, data, "configs/scene.json"),
+                         show_left_ui=True, show_right_ui=True)

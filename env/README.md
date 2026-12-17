@@ -13,6 +13,31 @@
 | 两种控制器的移动、夹爪开合和位姿刷新 | `env.step(action)`、`env.gripper_width_m`、TCP site `gripper0_grip_site` |
 | 全局和腕部 RGB-D 输出、复位视野与深度抽样检查 | `env.render("global")`、`env.render("wrist", depth=True)`，两台相机均可取彩色图和深度图 |
 
+### 甲乙接口速查
+
+先执行 `from env import TabletopEnv`，再用 `env = TabletopEnv("configs/scene.json")` 创建环境。
+
+| 接口 | 用途 |
+|---|---|
+| `env.model`、`env.data` | MuJoCo 模型和实时仿真数据 |
+| `env.reset(seed=0, layout="fixed")` | 固定布局调试 |
+| `env.reset(seed=0)` | 按当前配置随机复位，同一种子复现布局 |
+| `env.step(action)` | 推进一个控制周期，接收归一化向量，维度见 `env.action_dim` |
+| `env.gripper_width_m` | 当前夹爪开度，单位为米 |
+| `env.render(camera)`、`env.render(camera, depth=True)` | 分别读取 RGB 和米制深度数组，`camera` 可选 `"global"` 或 `"wrist"` |
+| `env.get_state()` | 当前返回一维仿真快照，仅供评测，计分尚未接入 |
+| `env.close()` | 释放环境和渲染资源 |
+
+两种控制器共用以下名称。手臂执行器接收力矩，请勿把角度直接写入 `env.data.ctrl`。
+
+| 部件 | MuJoCo 模型名称 |
+|---|---|
+| 手臂关节 / 执行器 | `robot0_joint1` 至 `robot0_joint7` / `robot0_torq_j1` 至 `robot0_torq_j7` |
+| 夹爪关节 | `gripper0_finger_joint1`、`gripper0_finger_joint2` |
+| 夹爪执行器 | `gripper0_gripper_finger_joint1`、`gripper0_gripper_finger_joint2` |
+| TCP site | `gripper0_grip_site` |
+| 全局 / 腕部相机 | `agentview` / `robot0_eye_in_hand` |
+
 ### 乙从哪里开始
 
 1. 按[首次安装](#首次安装)配置环境，运行 `python -m env.smoke --controller OSC_POSE`，确认显示 `OSC_POSE PASS`。
@@ -23,9 +48,9 @@
 
 [下载或播放抓放演示（MP4，13 秒）](media/panda_grasp.mp4) · 左侧为仿真全景，右侧依次为全局和腕部相机。
 
-**看视频时请区分固定布局和固定坐标。** 固定布局让每次复位后的方块位置相同，方便重复调试。视频里的 `demo.py` 和 `native_demo.py` 还提前写好了抓取点和放置点，用来验证夹爪能抓起方块、机械臂能到达盒子。画面中的双相机展示了动作过程，程序没有用图像定位或自动纠错。
+**看视频时请区分固定布局和固定坐标。** 固定布局让每次复位后的方块位置相同，方便重复调试。原生演示 `native_demo.py` 预先设置了抓取点和放置点，用来验证夹爪能抓起方块、机械臂能到达盒子。画面中的双相机展示了动作过程，程序没有用图像定位或自动纠错。
 
-**乙接入正式控制时**，保留两个演示脚本作为参考，在自己的控制模块中用最新 RGB-D 画面估计抓取点。先用固定布局验证定位，再用 `env.reset(seed=i, layout="random")` 测试不同位置。只切换布局不会让预设坐标跟着方块移动，演示结果也不能计入正式 15 局成绩。
+**乙接入正式控制时**，可参考原生演示的动作顺序，在自己的控制模块中用最新 RGB-D 画面估计抓取点。先用固定布局验证定位，再用 `env.reset(seed=i, layout="random")` 测试不同位置。只切换布局不会让预设坐标跟着方块移动，演示结果也不能计入正式 15 局成绩。
 
 ## 乙如何选择控制器
 
@@ -110,10 +135,20 @@ python -m env.preview
 
 乙用选定的控制器封装四个动作原语。
 `reset`、`step` 均不返回帧，动作后主动调用 `render` 获取新图。由乙把数组保存成每步唯一的帧路径，再根据共享契约返回给丙。
-甲提供可选的米制偏移量 `config.get("randomization", {}).get("grasp_offset_m", 0.0)`。乙在抓取规划中应用，环境不会移动物体或重复叠加。偏移方向、触发次数仍待甲乙确认。
+
+### 抓取偏移与自动重抓
+
+甲提供 `env.config.get("randomization", {}).get("grasp_offset_m", 0.0)`，单位为米。默认 0 表示不加扰动。按共享契约，由乙在抓取规划时对目标点应用一次偏移。环境不移动方块，控制循环也不应每步累加偏移。
+
+**联调建议，待甲乙确认并由乙实现。** 为演示抓空后的视觉纠错，建议每局只对红方块的首次抓取加偏移。若抓空，重新取图定位，用新估计的目标点重抓，不再加人为偏移。每局复位时清零尝试次数。取消偏移本身不代表完成了视觉纠错。
+
+例如沿世界 +X 偏移 0.02 米，第一次瞄准估计位置沿该方向平移 2 厘米后的位置，不保证一定抓空。若每次重抓都重新加同样的 2 厘米，测的是持续定位误差下的鲁棒性，可能反复抓空。该方案可另作压力测试，方向和触发规则需事先约定。
+
 请确认控制器、图像读写和 TCP 约定；反馈时附系统版本、失败命令与完整报错。
 
 ### TCP 和相机标定
+
+相机位姿取 `env.data.camera(env.cameras["wrist"]).xpos` 和 `.xmat`，垂直视场角取 `env.model.camera(env.cameras["wrist"]).fovy`。全局相机将 `wrist` 换为 `global`。
 
 当前使用 LIBERO / Robosuite 的 Panda，关节和执行器采用下列模型名称。
 TCP site 为 `gripper0_grip_site`，相对父坐标系 `gripper0_eef` 的位置为 [0, 0, 0] 米，四元数 wxyz 为 [1, 0, 0, 0]。零偏移仅针对该父坐标系。直接读取 site 的世界位姿即可，无需额外补偿指长。
@@ -148,9 +183,6 @@ finally:
 ```
 
 - JOINT_POSITION 的低层 step 每次推进 0.05 秒。前 7 维是 [-1,1] 的相对位置指令，乘 0.05 得到目标增量（弧度）。若 IK 给出绝对目标角，用 clip((目标角 - 当前角)/0.05, -1, 1) 循环反馈。第 8 维 +1 闭合、-1 张开，需多步。乙自行封装上层字典动作及帧保存。
-- 手臂关节 robot0_joint1 至 robot0_joint7，执行器 robot0_torq_j1 至 robot0_torq_j7 是力矩执行器，禁止将角度直接写入 data.ctrl。
-- 夹爪关节 gripper0_finger_joint1/2，执行器 gripper0_gripper_finger_joint1/2。TCP 为 gripper0_grip_site。
-- global 对应 agentview，wrist 对应 robot0_eye_in_hand。位姿取 data.camera(实际名称).xpos 和 xmat，垂直视场角取 model.camera(实际名称).fovy。深度抽样验证见上文。
 - get_state() 返回仿真快照，仅供评测侧，控制不得读取物体真值。reset 会设置 Python 和 NumPy 全局随机种子，建议单进程单环境。grasp_offset_m 仅预留给乙。
 
 ## 默认的末端控制示例（7 维）
@@ -198,6 +230,10 @@ python -m env.smoke --controller OSC_POSE
 
 ## 实时三维演示
 
-在项目根目录激活环境后运行 `python -m env.demo`。程序会打开 MuJoCo 三维窗口，在固定布局中循环抓取红方块、移到盒子上方并松开。鼠标左键拖动旋转，滚轮缩放，P 暂停或继续，R 恢复视角，Esc 退出。演示采用预设坐标，仅供检查物理动作，不用于视觉闭环评测。
+在项目根目录激活项目虚拟环境后，用普通 Python 启动原生面板。
 
-原生面板版运行 `python -m env.native_demo`，使用普通 Python。Run 继续、Pause 暂停、Reset 从固定姿态重新演示。一次抓放结束后保持姿态。控制器会重写 Control 指令，观看时请勿拖动关节或执行器。该脚本只检查固定场景的物理可行性，不实现正式的视觉定位、动作接口或纠错。
+```bash
+python -m env.native_demo
+```
+
+Run 继续、Pause 暂停、Reset 从固定姿态重新演示。一次抓放结束后保持姿态。控制器会重写 Control 指令，观看时请勿拖动关节或执行器。该脚本只检查固定场景的物理可行性，不实现正式的视觉定位、动作接口或纠错。
