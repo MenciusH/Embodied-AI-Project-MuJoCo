@@ -14,6 +14,8 @@
 2. [附录：共享契约](docs/附录-共享契约.md)：判定权责、配置、动作接口、错误码、日志、评测入口、冻结流程与签字表。
 3. [CHANGELOG.md](CHANGELOG.md)：本仓库的契约变更记录。
 
+AI 编程代理和编辑器集成先读 [AGENTS.md](AGENTS.md)；它规定仓库级工作约定、文件地图、接口边界和禁止事项。
+
 ## 角色与目录
 
 | 成员 | 目录 / 产物 | 本周从哪开始 |
@@ -36,6 +38,11 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 │   └── agent/               # 丙：提示词、状态检查、恢复状态机
 ├── eval/                    # 丁：评测入口、日志写入、统计
 ├── logs/                    # 运行产物；默认不进 Git
+├── scripts/                 # 仓库检查脚本
+├── Makefile                 # make lint / make verify
+├── AGENTS.md                # AI/协作成员的仓库级规则
+├── .github/workflows/lint.yml
+├── .pre-commit-config.yaml
 ├── requirements.txt
 ├── CHANGELOG.md
 └── .gitignore
@@ -49,6 +56,7 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 - `env/judge.py`、`control/controller.py`、`control/agent/state_check.py`、`control/agent/run_episode.py`、`eval/run.py`、`eval/logwriter.py` 都是接口桩；调用会抛出 `NotImplementedError`，消息里写明负责人。
 - 目前没有仿真场景、策略权重、提示词和大模型接入。这些由四人在冻结后按分工补齐。
 - `python -m eval.run --help` 可用；`python -m eval.run --episodes 15 --seed 0` 是最终目标的命令，现在会明确报"未实现"。
+- `make lint` 检查 AGENTS.md 的 200 行 / 8000 字符上限；`make verify` 同时做编译、lint 和评测 CLI 冒烟检查。
 
 ## 开始工作
 
@@ -59,6 +67,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python -m eval.run --help
+make lint
+make verify
 ```
 
 然后按角色建分支，例如：
@@ -80,6 +90,7 @@ git switch -c feature/d-eval-harness
 - **不要越权读真值**：甲判定函数只供丁计分；丙只看最新画面与执行结果；乙运行期不读目标物体真值位姿；`debug_truth` 只给单元测试并必须记日志。
 - **不要提交**：课程 PDF、API 密钥、`.env`、模型权重、TB 级数据，以及未经筛选的运行日志/截图。
 - **日志路径**：日常 `logs/` 默认被忽略；最终由丁在提交前整理 **15 局原始日志**与报告用关键帧，再单独入库，见 `logs/README.md`。
+- **AGENTS.md 限额**：不超过 200 行、8000 字符；改动后跑 `make lint`，或 `pre-commit install` 让本地提交自动检查。
 
 ## 关键节点
 

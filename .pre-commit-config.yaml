@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: agents-md-limits
+        name: Check AGENTS.md limits
+        entry: python scripts/check_agents_md.py
+        language: system
+        files: ^AGENTS\.md$
+        pass_filenames: false

@@ -6,3 +6,4 @@ matplotlib>=3.8
 pandas>=2.2
 scipy>=1.11
 pytest>=8
+pre-commit>=3.7
