@@ -8,7 +8,7 @@ from env import TabletopEnv
 
 
 def check():
-    env = TabletopEnv("configs/scene.json", controller="OSC_POSE")
+    env = TabletopEnv("configs/scene.json")
     out = Path("runs/course")
     out.mkdir(parents=True, exist_ok=True)
     try:

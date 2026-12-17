@@ -9,7 +9,7 @@ import numpy as np
 class TabletopEnv:
     cameras = {"global": "agentview", "wrist": "robot0_eye_in_hand"}
 
-    def __init__(self, config, *, controller="JOINT_POSITION", bddl=None):
+    def __init__(self, config, *, controller="OSC_POSE", bddl=None):
         import sys
         os.environ.setdefault("LIBERO_CONFIG_PATH", str(Path(sys.prefix) / "libero_config"))
         from libero.libero.envs.env_wrapper import ControlEnv

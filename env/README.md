@@ -4,27 +4,26 @@
 
 ## 乙如何选择控制器
 
-**首次联调推荐显式选择 `OSC_POSE`，配合 `layout="fixed"`。** 如果从相机估计的目标坐标出发，可以根据目标与当前 TCP 的位姿差，逐步控制夹爪接近目标，省去单独求解逆运动学（IK）的步骤。固定布局抓放跑通后，再切换到 `layout="random"` 检查不同位置。
+**首次联调推荐使用默认的 `OSC_POSE`，配合 `layout="fixed"`。** 如果从相机估计的目标坐标出发，可以根据目标与当前 TCP 的位姿差，逐步控制夹爪接近目标，省去单独求解逆运动学（IK）的步骤。固定布局抓放跑通后，再切换到 `layout="random"` 检查不同位置。
 
-如果已有 IK 求解器或需要逐关节调试，建议使用 `JOINT_POSITION`。省略 `controller` 时，环境仍默认使用 `JOINT_POSITION`。
+省略 `controller` 时使用 7 维末端控制。若要发送 8 维关节指令，请显式传入 `controller="JOINT_POSITION"`。
 
 **创建环境时用 `controller` 选择控制方式，复位时用 `layout` 选择物体布局。** 两者独立，任一控制器都可用于固定调试和随机实验，无需修改共享配置。
 
 | 乙希望控制什么 | `controller` | 每次传给 `env.step()` 的动作 |
 |---|---|---|
-| 已有 IK 求解器，按关节角度控制 | `JOINT_POSITION`（默认） | 8 维，7 个关节位置增量指令 + 夹爪 |
-| 直接控制夹爪末端的位置与姿态 | `OSC_POSE` | 7 维，3 个平移指令 + 3 个旋转指令 + 夹爪 |
+| 按关节角度控制 | `JOINT_POSITION` | 8 维，7 个关节位置增量指令 + 夹爪 |
+| 直接控制夹爪末端的位置与姿态 | `OSC_POSE`（默认） | 7 维，3 个平移指令 + 3 个旋转指令 + 夹爪 |
 
 两种模式均接收归一化指令，范围为 `[-1, 1]`，最后一维 `+1` 闭合、`-1` 张开。不要直接传入绝对坐标或关节目标角度。
 
 ```python
 from env import TabletopEnv
 
-mode = "OSC_POSE"  # 也可改为 "JOINT_POSITION"
-env = TabletopEnv("configs/scene.json", controller=mode)
+env = TabletopEnv("configs/scene.json")
 try:
     env.reset(seed=0, layout="fixed")
-    print(mode, env.action_dim)  # OSC_POSE 为 7，JOINT_POSITION 为 8
+    print(env.controller, env.action_dim)  # OSC_POSE 7
 finally:
     env.close()
 ```
@@ -109,7 +108,7 @@ TCP site 为 `gripper0_grip_site`，相对父坐标系 `gripper0_eef` 的位置�
 对种子 0–14 的两块方块上表面中心附近各采一个像素，每台相机共 30 个样本，
 与几何平面比较，要求误差小于 2 毫米。该检查不衡量视觉识别或实际抓取精度。
 
-## 乙的调用示例
+## 可选的关节控制示例（8 维）
 
 ```python
 from env import TabletopEnv
@@ -131,7 +130,7 @@ finally:
 - global 对应 agentview，wrist 对应 robot0_eye_in_hand。位姿取 data.camera(实际名称).xpos 和 xmat，垂直视场角取 model.camera(实际名称).fovy。深度抽样验证见上文。
 - get_state() 返回仿真快照，仅供评测侧，控制不得读取物体真值。reset 会设置 Python 和 NumPy 全局随机种子，建议单进程单环境。grasp_offset_m 仅预留给乙。
 
-## 可选的末端控制模式
+## 默认的末端控制示例（7 维）
 
 ```python
 from env import TabletopEnv

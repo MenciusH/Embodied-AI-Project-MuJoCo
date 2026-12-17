@@ -8,9 +8,11 @@ MODES = ("JOINT_POSITION", "OSC_POSE")
 
 
 def check(mode, cameras):
-    env = TabletopEnv("configs/scene.json", controller=mode)
+    env = (TabletopEnv("configs/scene.json") if mode == "OSC_POSE"
+           else TabletopEnv("configs/scene.json", controller=mode))
     try:
         env.reset(1)
+        assert env.controller == mode
         m, d = env.model, env.data
         print(mode, "action_dim =", env.action_dim)
         assert env.action_dim == (8 if mode == "JOINT_POSITION" else 7)

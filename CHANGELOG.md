@@ -19,7 +19,9 @@
 为乙提供 LIBERO Panda 测试接口与双相机深度。保留 global/wrist 逻辑名，
 实际标定使用运行时模型。丁可选配 randomization.grasp_offset_m，缺省为零；
 乙负责应用偏移，丙仍读取 RGB。正式任务和计分暂未接入。
-甲乙联调支持两种控制器独立测试，默认仍为 JOINT_POSITION。
+甲乙联调支持两种控制器独立测试，初版默认 JOINT_POSITION，后续调整见 A-05。
 A-02 · 甲 · 2026-12-17：默认切换到固定红绿方块和蓝色开口盒，替换原样例坐标与相机标定。乙使用新版 scene.json；丙丁暂不使用固定场景做随机评测。
 A-03 · 甲 · 2026-12-17：增加可选 randomization.layout 和复位覆盖参数。乙保持固定联调，丁做位置实验时选 random。
 A-04 · 甲 · 2026-12-17：默认及缺省布局改为 random。乙可显式选 fixed，缺少 fixed_xy_m 时使用区域中心。丁每局递增种子。
+
+A-05 · 甲 · 2026-12-17：为简化乙的末端控制，TabletopEnv 默认改为 OSC_POSE（7 维）。已有 8 维调用须显式传 controller="JOINT_POSITION"。布局默认值仍为 random。
