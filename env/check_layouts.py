@@ -1,4 +1,5 @@
 """Offline 15-seed geometry checks with debug truth. NOT course evaluation."""
+import argparse
 import csv
 from datetime import datetime
 from pathlib import Path
@@ -6,15 +7,20 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from env import TabletopEnv
+from env.judge import judge
 
 
 def measure(e, seed, out):
     e.reset(seed, layout="random")
     d = e.data
     start = d.qpos.copy()
+    params = e.physics_params
+    assert judge(e.get_state(), e.config)["stage_score"] == 0
     e.reset(seed, layout="random")
     assert np.allclose(start,d.qpos)
-    record = dict(seed=seed, debug_truth=True)
+    assert params == e.physics_params
+    record = dict(seed=seed, debug_truth=True, mass_scale=params["mass_scale"],
+                  friction=params["friction"]["table_collision"])
     for name in ("red_cube","green_cube"):
         q = d.joint(name+"_free").qpos
         record.update({name+"_"+k:float(v) for k,v in zip(("x","y","yaw"),
@@ -57,9 +63,11 @@ def measure(e, seed, out):
         e.step([0]*6+[1])
     move(red+[0,0,.125],1)
     record["lift_m"] = float(cube.xpos[2]-red[2])
+    record["lift_score"] = judge(e.get_state(), e.config)["stage_score"]
     record["box_error_m"] = move(box+[0,0,.105],1)
     for _ in range(24):
         e.step([0]*6+[-1])
+    record["final_score"] = judge(e.get_state(), e.config)["stage_score"]
     record["placed"] = bool(np.all(abs(cube.xpos-box)<[.035,.035,.01]))
     record["visible"] = min(v for k,v in record.items() if k.endswith("_pixels"))>40
     record["reachable"] = max(record["red_error_m"],record["box_error_m"])<.005
@@ -67,11 +75,16 @@ def measure(e, seed, out):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--physics", action="store_true")
+    args = parser.parse_args()
     out = Path("runs") / datetime.now().strftime("layout-%Y%m%d-%H%M%S-%f")
     out.mkdir(parents=True)
     print(out, "debug_truth=true", flush=True)
-    e = TabletopEnv("configs/scene.json", controller="OSC_POSE")
+    config = "configs/experiments/physics.json" if args.physics else "configs/scene.json"
+    e = TabletopEnv(config, controller="OSC_POSE")
     try:
+        assert e.config["randomization"].get("physics_enabled", False) == args.physics
         rows = []
         with (out/"checks.csv").open("w") as f:
             for seed in range(15):
@@ -83,7 +96,10 @@ if __name__ == "__main__":
                 f.flush()
                 rows.append(row)
                 print(seed,row["visible"],row["reachable"],row["placed"],flush=True)
+        print("lifted / placed:", sum(r["lift_score"] == 50 for r in rows),
+              sum(r["final_score"] == 100 for r in rows))
         assert len({(r["red_cube_x"],r["red_cube_y"]) for r in rows})==15
+        assert all(r["lift_score"] == 50 and r["final_score"] == 100 for r in rows)
         assert all(r["visible"] and r["reachable"] for r in rows)
     finally:
         e.close()

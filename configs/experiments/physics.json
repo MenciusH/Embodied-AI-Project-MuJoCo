@@ -1,0 +1,181 @@
+{
+  "schema_version": "1.0",
+  "seed": 0,
+  "task": {
+    "instruction": "把红色方块放进蓝色盒子",
+    "target_id": "red_cube",
+    "place_id": "blue_box",
+    "min_steps": 3
+  },
+  "objects": [
+    {
+      "id": "red_cube",
+      "role": "target",
+      "kind": "cube",
+      "color": "red",
+      "size_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg": 0.05,
+      "friction": 0.8,
+      "initial_region": {
+        "x": [
+          -0.15,
+          -0.05
+        ],
+        "y": [
+          -0.1,
+          0.1
+        ],
+        "yaw": [
+          -0.5,
+          0.5
+        ]
+      },
+      "fixed_xy_m": [
+        -0.11,
+        -0.075
+      ]
+    },
+    {
+      "id": "green_cube",
+      "role": "distractor",
+      "kind": "cube",
+      "color": "green",
+      "size_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg": 0.05,
+      "friction": 0.8,
+      "initial_region": {
+        "x": [
+          -0.02,
+          0.1
+        ],
+        "y": [
+          -0.1,
+          0.1
+        ],
+        "yaw": [
+          -0.5,
+          0.5
+        ]
+      },
+      "fixed_xy_m": [
+        0.035,
+        0.025
+      ]
+    },
+    {
+      "id": "blue_box",
+      "role": "container",
+      "kind": "box",
+      "color": "blue",
+      "size_m": [
+        0.14,
+        0.14,
+        0.06
+      ],
+      "inner_size_m": [
+        0.11,
+        0.11,
+        0.05
+      ],
+      "mass_kg": 0.2,
+      "friction": 0.8,
+      "position_m": [
+        -0.085,
+        0.205,
+        0.93
+      ]
+    }
+  ],
+  "cameras": {
+    "global": {
+      "resolution": [
+        640,
+        480
+      ],
+      "intrinsics": {
+        "fx": 600.0,
+        "fy": 600.0,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "extrinsics": {
+        "parent_frame": "world",
+        "position_m": [
+          0.21,
+          -0.59,
+          1.47
+        ],
+        "quaternion_wxyz": [
+          0.8782665874668545,
+          0.43535538718858713,
+          0.08783571655917634,
+          0.17719586643524593
+        ]
+      },
+      "modalities": [
+        "rgb",
+        "depth"
+      ]
+    },
+    "wrist": {
+      "resolution": [
+        320,
+        240
+      ],
+      "intrinsics": {
+        "fx": 170.0,
+        "fy": 170.0,
+        "cx": 160.0,
+        "cy": 120.0
+      },
+      "extrinsics": {
+        "parent_frame": "gripper",
+        "position_m": [
+          0.05,
+          0,
+          0
+        ],
+        "quaternion_wxyz": [
+          -0.1126549842634128,
+          0.6980751066472792,
+          0.6980751066472792,
+          -0.1126549842634128
+        ]
+      },
+      "modalities": [
+        "rgb",
+        "depth"
+      ]
+    }
+  },
+  "randomization": {
+    "layout": "random",
+    "physics_enabled": true,
+    "friction": [
+      0.4,
+      1.0
+    ],
+    "mass_scale": [
+      0.8,
+      1.2
+    ],
+    "grasp_offset_m": 0.0
+  },
+  "judge": {
+    "lift_height_m": 0.05,
+    "place_tolerance_m": 0.02
+  },
+  "limits": {
+    "max_retries_per_subgoal": 2,
+    "max_total_steps": 240,
+    "step_timeout_s": 5.0
+  }
+}

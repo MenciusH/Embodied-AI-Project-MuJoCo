@@ -1,8 +1,8 @@
 # LIBERO 桌面环境使用指南
 
-任务是抓起红方块，避开绿方块，放入蓝色开口盒。桌面高度为 0.90 米。计分尚未接入。
+任务是抓起红方块，避开绿方块，放入蓝色开口盒。桌面高度为 0.90 米。丁可直接调用[终态计分](#终态计分)，物理扰动见[对照实验](#物理参数对照实验)。
 
-## 甲交给乙的第一版环境
+## 甲交给乙的环境
 
 **建议乙先用默认的 `OSC_POSE` 和固定布局调通抓放。** 用相机估计目标位置后，根据目标与 TCP 的位姿差循环发送末端增量指令，直到到达目标或超时。这样可以复用现成控制器，省去自己写逆运动学（IK）求解器和关节控制器的工作。
 
@@ -25,7 +25,7 @@
 | `env.step(action)` | 推进一个控制周期，接收归一化向量，维度见 `env.action_dim` |
 | `env.gripper_width_m` | 当前夹爪开度，单位为米 |
 | `env.render(camera)`、`env.render(camera, depth=True)` | 分别读取 RGB 和米制深度数组，`camera` 可选 `"global"` 或 `"wrist"` |
-| `env.get_state()` | 当前返回一维仿真快照，仅供评测，计分尚未接入 |
+| `env.get_state()` | 一维终态快照，仅供丁整体传给 `judge` |
 | `env.close()` | 释放环境和渲染资源 |
 
 两种控制器共用以下名称。手臂执行器接收力矩，请勿把角度直接写入 `env.data.ctrl`。
@@ -88,7 +88,7 @@ finally:
 
 **乙调试时只在调用中指定 `fixed`，无需修改共享配置。** 选择顺序是本次调用的 `layout` → `configs/scene.json` 中的 `randomization.layout` → 默认值 `random`。单次覆盖只影响这一次复位。
 
-- `random` 从每个方块的 `initial_region` 抽取 x、y 和绕 +Z 轴的转角 yaw。蓝盒子位置、质量和摩擦系数保持不变。
+- `random` 从每个方块的 `initial_region` 抽取 x、y 和绕 +Z 轴的转角 yaw。蓝盒子固定。质量与摩擦单独控制，默认不变。
 - `fixed` 使用每个方块的 `fixed_xy_m`。例如红方块为 `[-0.11, -0.075]`。省略该字段时取 `initial_region` 的 x、y 中点，红方块对应 `[-0.10, 0.00]`。固定模式下 yaw 为零。
 - 位置采用世界坐标，单位为米，角度单位为弧度。控制代码按名称查询关节，不能假定 `qpos` 前七项属于机械臂。
 
@@ -111,6 +111,40 @@ try:
 finally:
     env.close()
 ```
+
+### 终态计分
+
+丁在本局最后一次动作完成后、下一次复位前调用一次。以下示例中的 `env` 必须是刚执行完任务的同一个环境。乙无需修改动作向量，丙无需读取真值。
+
+```python
+from env.judge import judge
+
+result = judge(env.get_state(), env.config)
+print(result["stage"], result["stage_score"], result["verdict"])
+```
+
+| 终态条件 | stage | stage_score | verdict |
+|---|---|---:|---|
+| 红方块中心在盒子内腔容差范围内，夹爪张开且已松开目标 | placed | 100 | success |
+| 红方块在盒外，双指夹住，方块最低点离桌面严格超过 0.05 米 | lifted | 50 | fail |
+| 其余情况，包括抓空、只抓住绿块、抓起后掉回盒外桌面 | none | 0 | fail |
+
+只记终态，放入后总分为 100。另有 `target_id`、`in_container`、`grasped`、`judge_version` 四个返回字段。目标和容器从 `task` 读取，抬起阈值和内腔各轴容差（默认 0.02 米）从 `judge` 读取。
+
+**甲的判定约定，待组内确认**　两侧手指或指垫都与目标存在有效接触才算夹住。夹爪宽度至少 0.06 米且未夹住目标算松开。盒内按目标中心相对盒底和盒口的三维位置判断。课程环境的快照保留旧向量前缀，末尾新增 8 个值，包含格式标记和判定数据。不要手动切片或将其直接用于恢复仿真。旧快照缺少接触信息，不能用于新判定。
+
+### 物理参数对照实验
+
+| 用途 | 创建环境时传入的配置 | 每局复位效果 |
+|---|---|---|
+| 乙调试、丁的基准组 | [scene.json](../configs/scene.json) | 默认随机布局，质量和摩擦保持基准值 |
+| 丁的联合压力测试 | [physics.json](../configs/experiments/physics.json) | 相同种子保持布局，额外改变质量和摩擦 |
+
+两个文件仅 `randomization.physics_enabled` 不同，缺省或 false 关闭。开启后每局按种子独立均匀抽取两项参数。两方块共用 0.8–1.2 倍质量倍率（各 40–60 克），转动惯量同比缩放。两方块和桌面共用 0.4–1.0 的滑动摩擦系数。缺少某项范围时该项维持基准值。盒子、指垫和机械臂参数保持不变。复位从基准值重新计算，不会累乘。
+
+丁可在复位后记录 `env.physics_params`，其中含开关、质量倍率、各方块千克质量及滑动摩擦系数。两组使用相同代码、模型与种子 0–14。若要单独研究质量，开启开关并删除 `friction` 范围。单独研究摩擦则删除 `mass_scale`。不要用联合实验推断单项影响。
+
+每局上限 `max_total_steps=240`，高于三步任务建议的 216。步数与重试由上层控制和评测模块管理。
 
 ## 首次安装
 
@@ -150,7 +184,7 @@ python -m env.preview
 
 相机位姿取 `env.data.camera(env.cameras["wrist"]).xpos` 和 `.xmat`，垂直视场角取 `env.model.camera(env.cameras["wrist"]).fovy`。全局相机将 `wrist` 换为 `global`。
 
-当前使用 LIBERO / Robosuite 的 Panda，关节和执行器采用下列模型名称。
+当前使用 LIBERO / robosuite 的 Panda，关节和执行器名称见文首速查表。
 TCP site 为 `gripper0_grip_site`，相对父坐标系 `gripper0_eef` 的位置为 [0, 0, 0] 米，四元数 wxyz 为 [1, 0, 0, 0]。零偏移仅针对该父坐标系。直接读取 site 的世界位姿即可，无需额外补偿指长。
 两种控制器共用同一套刷新逻辑。`env.step()` 返回后即可读取 TCP 和腕部相机位姿，无需手动调用 `sim.forward()`。记录历史值时请调用 `.copy()`。
 
@@ -227,6 +261,20 @@ python -m env.smoke --controller OSC_POSE
 按时间写入 runs/layout-*。仅限 debug_truth=true 几何单测，OSC 读真值，
 检查 0.5 秒静置、可见色块、抓取和放置位置误差（5 mm），不代表闭环成绩。
 更改相机、模型、物理参数、种子范围后需重新验证。真值日志不可交给策略。
+
+### 本机验证记录（2026-12-17）
+
+在项目根目录激活 Python 3.11 虚拟环境后运行以下命令。两组抓放检查使用仿真真值定位，输出目录独立，均标记 `debug_truth=true`。**不能计入正式 15 局视觉闭环成绩。**
+
+| 命令 | 本机结果 |
+|---|---|
+| `python -m pytest -q env` | 17 项通过，覆盖计分边界、不叠加、随机复现和恢复默认参数 |
+| `python -m env.smoke` | 两种控制器均 PASS，检查夹爪和双相机输出 |
+| `python -m env.check_cameras` | 每台 30 个深度样本，最大误差全局约 0.0049 毫米、腕部约 0.0013 毫米 |
+| `python -m env.check_layouts` | 基准组 15 个种子均通过可见性、可达性和 0 → 50 → 100 分检查 |
+| `python -m env.check_layouts --physics` | 物理扰动组同样通过 15 个种子的检查 |
+
+深度误差来自仿真几何抽样，不代表真实抓取精度。macOS 本机有 OpenGL 深度精度警告。正式成绩需等控制、视觉决策和评测模块联调后再统计。
 
 ## 实时三维演示
 

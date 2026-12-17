@@ -1,4 +1,4 @@
-"""LIBERO checkout for controller integration only (not the scored task)."""
+"""LIBERO course environment with terminal evaluation snapshots."""
 import json
 import os
 from pathlib import Path
@@ -28,7 +28,9 @@ class TabletopEnv:
             **({"course_config": config} if course else {}),
         )
         if course:
+            from .physics import Physics
             calibrate(self.model, config, self.cameras)
+            self._physics = Physics(self.model, config["objects"])
         self._renderers = {}
         self.reset(config.get("seed", 0))
 
@@ -53,6 +55,9 @@ class TabletopEnv:
     def reset(self, seed, *, layout=None):
         np.random.seed(seed)
         random.seed(seed)
+        if self.course:
+            self.physics_params = self._physics.apply(
+                self.model, seed, self.config.get("randomization", {}))
         self.backend.reset()
         self.backend.env.robots[0].gripper.current_action[:] = 0
         if self.course:
@@ -88,7 +93,9 @@ class TabletopEnv:
 
     def get_state(self):
         """Simulator snapshot for evaluation only."""
-        return self.backend.env.sim.get_state().flatten().copy()
+        from .judge import snapshot
+        raw = self.backend.env.sim.get_state().flatten()
+        return snapshot(self, raw) if self.course else raw.copy()
 
     def close(self):
         for r in self._renderers.values():

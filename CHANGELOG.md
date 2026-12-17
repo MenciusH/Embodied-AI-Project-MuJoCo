@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- A-06 · 甲 · 2026-12-17（待确认）：接入终态判定，课程快照追加计分数据，保留原向量前缀；新增可选 physics_enabled 和本局 physics_params，默认不改动力学。乙的动作与相机接口不变。
+
 - 2026-12-17：新增 `AGENTS.md`（≤200 行、≤8000 字符）与 `scripts/check_agents_md.py`；本地 `make lint`、pre-commit 与 CI 强制执行。
 - 等待 2026-12-18 接口冻结会确认 v1.0。
 
