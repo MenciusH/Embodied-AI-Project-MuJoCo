@@ -6,10 +6,13 @@
 ## 当前状态
 
 - `eval/run.py`、`eval/logwriter.py`、`eval/config.py`、`eval/harness.py`、
-  `eval/metrics.py` 已实现；甲的环境与 `env/judge.py` 已随 PR #1 合入 main，
-  仍需乙的 `Controller`、丙的 `run_episode` 才能跑真实 15 局。
-- 当前真实入口会先检查前置接口。乙尚未实现 `Controller.reset(seed, frame_dir=None)`
-  或丁拿不到终态时，命令会直接失败，不会生成假成绩。
+  `eval/metrics.py` 已实现并随 PR #3 合入 main；甲的环境、乙的 `Controller` 和
+  丙的 `control/agent/` 状态机骨架也已合入。
+- **正式 15 局仍被[#6](https://github.com/MenciusH/Embodied-AI-Project-MuJoCo/issues/6)
+  阻塞**：丙的默认 `RuleProvider` 不读取任何画面，在没有 `hinted_label` 时总是
+  返回 `success`。即使命令能跑完，当前 `model_id` 也只是 `rule-stub`，不能作为
+  正式的 15 局成绩、对照实验或报告数据。真实视觉 VLM provider 接入后先做少量
+  联调冒烟，再跑正式 15 局。
 - 2026-12-18 的假数据门槛由 `eval/test_eval_pipeline.py` 覆盖：它用伪 Controller、
   伪 agent、伪 judge 跑完 3 局并验证全部产物。
 
