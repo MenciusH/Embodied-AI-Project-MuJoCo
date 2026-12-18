@@ -6,6 +6,8 @@
 - **共享契约**：v1.0（拟冻结；接口冻结与第一次合体：2026-12-18）
 - **远端**：<https://github.com/MenciusH/Embodied-AI-Project-MuJoCo>
 
+**甲已完成桌面环境和终态计分，可开始联调。** 查看[甲的交付清单与分工](env/README.md#甲的交付清单与分工) · [13 秒抓放演示](env/media/panda_grasp.mp4) · [实验配置](configs/experiments/README.md)
+
 ## 先读
 
 按顺序读这三份，先对齐"为什么这么分"和"接口长什么样"，再写代码：
@@ -50,11 +52,10 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 
 ## 现在有什么
 
-这是契约与目录骨架，不是可运行系统：
+甲的 LIBERO Panda 桌面环境可独立运行。安装、相机、控制示例、计分和物理扰动请看[环境使用指南](env/README.md)。
 
-- `configs/scene.json` 是附录里的样例配置，可直接用于对齐字段。
-- `env/judge.py`、`control/controller.py`、`control/agent/state_check.py`、`control/agent/run_episode.py`、`eval/run.py`、`eval/logwriter.py` 都是接口桩；调用会抛出 `NotImplementedError`，消息里写明负责人。
-- 目前没有仿真场景、策略权重、提示词和大模型接入。这些由四人在冻结后按分工补齐。
+- `configs/scene.json` 是基准配置，[实验配置目录](configs/experiments/README.md)列出 7 份变体、预览命令及需要组员配合的方案。
+- `env/judge.py` 已实现终态计分。控制、视觉决策和评测模块仍需联调，环境真值测试不得计入正式成绩。
 - `python -m eval.run --help` 可用；`python -m eval.run --episodes 15 --seed 0` 是最终目标的命令，现在会明确报"未实现"。
 - `make lint` 检查 AGENTS.md 的 200 行 / 8000 字符上限；`make verify` 同时做编译、lint 和评测 CLI 冒烟检查。
 
@@ -63,9 +64,11 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 ```bash
 git clone https://github.com/MenciusH/Embodied-AI-Project-MuJoCo.git
 cd Embodied-AI-Project-MuJoCo
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python env/setup_libero.py
+python -m env.smoke
 python -m eval.run --help
 make lint
 make verify

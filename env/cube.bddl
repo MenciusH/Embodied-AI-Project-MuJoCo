@@ -1,0 +1,7 @@
+(define (problem Course_Tabletop)
+  (:domain robosuite)
+  (:language Put the red cube in the blue box)
+  (:fixtures main_table - table)
+  (:obj_of_interest red_cube blue_box)
+  (:goal (And (In red_cube blue_box)))
+)
