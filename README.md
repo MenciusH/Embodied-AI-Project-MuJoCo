@@ -55,8 +55,9 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 甲的 LIBERO Panda 桌面环境可独立运行。安装、相机、控制示例、计分和物理扰动请看[环境使用指南](env/README.md)。
 
 - `configs/scene.json` 是基准配置，[实验配置目录](configs/experiments/README.md)列出 7 份变体、预览命令及需要组员配合的方案。
-- `env/judge.py` 已实现终态计分。控制、视觉决策和评测模块仍需联调，环境真值测试不得计入正式成绩。
-- 丁的 `eval/` 已实现评测循环、统一日志写入器、指标与失败统计、单变量对照比较器，接入方式见[评测说明](eval/README.md)；`python3 -m unittest discover -s eval -t .` 跑 32 项单元测试。`python -m eval.run --episodes 15 --seed 0` 会在前置检查阶段明确报出缺失的乙/丙接口，不产出假成绩。
+- `env/judge.py` 已实现终态计分，乙的 `controller` 已实现四原语、RGB-D 视觉定位和 `reset/step/get_state`；环境真值测试不得计入正式成绩。
+- 丙的 `control/agent/` 已合入状态机、重试/步数守卫和单测骨架，但默认 `RuleProvider` 不读画面、不调用视觉大模型。**真实的视觉 VLM provider 仍是阻塞项（[#6](https://github.com/MenciusH/Embodied-AI-Project-MuJoCo/issues/6)）**，当前不能产出正式的 15 局成绩或对照结论。
+- 丁的 `eval/` 已实现评测循环、统一日志写入器、指标与失败统计、单变量对照比较器，接入方式见[评测说明](eval/README.md)；`python3 -m unittest discover -s eval -t .` 跑 32 项单元测试，并用乙测试里的假 `TabletopEnv` 与丙的状态机跑通接口和日志校验。正式 15 局还要先完成 #6 并安装 [env/README.md](env/README.md) 的 Python 3.11 / LIBERO 环境。
 - `make lint` 检查 AGENTS.md 的 200 行 / 8000 字符上限；`make verify` 同时做编译、lint 和评测 CLI 冒烟检查。
 
 ## 开始工作
