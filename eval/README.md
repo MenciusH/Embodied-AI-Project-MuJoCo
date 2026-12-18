@@ -6,8 +6,8 @@
 ## 当前状态
 
 - `eval/run.py`、`eval/logwriter.py`、`eval/config.py`、`eval/harness.py`、
-  `eval/metrics.py` 已实现；仍需要甲的 `env/judge.py`（PR #1）和乙的
-  `Controller`、丙的 `run_episode` 才能跑真实 15 局。
+  `eval/metrics.py` 已实现；甲的环境与 `env/judge.py` 已随 PR #1 合入 main，
+  仍需乙的 `Controller`、丙的 `run_episode` 才能跑真实 15 局。
 - 当前真实入口会先检查前置接口。乙尚未实现 `Controller.reset(seed, frame_dir=None)`
   或丁拿不到终态时，命令会直接失败，不会生成假成绩。
 - 2026-12-18 的假数据门槛由 `eval/test_eval_pipeline.py` 覆盖：它用伪 Controller、
