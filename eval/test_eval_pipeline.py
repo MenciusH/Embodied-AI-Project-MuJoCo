@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -268,6 +269,156 @@ class PipelineTests(unittest.TestCase):
             ],
             3,
         )
+        first_events = load_episode_events(run_dir, 0)
+        self.assertEqual(first_events[0]["frames"], {
+            "global": "episodes/ep000/frames/step000_global.png",
+            "wrist": "episodes/ep000/frames/step000_wrist.png",
+        })
+        self.assertEqual(first_events[0]["task"]["target_color"], "red")
+        self.assertEqual(first_events[0]["task"]["place_color"], "blue")
+
+    def test_agent_error_reason_is_preserved_in_log(self):
+        def broken_agent(task, limits, initial_frames, control):
+            control.final_outcome = "none"
+            return {
+                "termination": "agent_error",
+                "agent_claimed_success": False,
+                "agent_error": "状态检查输出无法解析",
+            }
+
+        run_dir = self.run_fake(episodes=1, run_episode_fn=broken_agent)
+        events = load_episode_events(run_dir, 0)
+        self.assertEqual(events[-1]["termination"], "agent_error")
+        self.assertEqual(events[-1]["agent_error"], "状态检查输出无法解析")
+        record = load_episode_record(
+            run_dir, 0, 100, run_dir.name,
+            json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))[
+                "config_sha256"
+            ],
+        )
+        self.assertEqual(record.termination, "agent_error")
+
+    def test_relative_logs_root_does_not_duplicate_frame_paths(self):
+        previous = os.getcwd()
+        os.chdir(self.temporary.name)
+        try:
+            run_dir = self.run_fake(
+                logs_root=Path("logs"),
+                tag="relative",
+            )
+        finally:
+            os.chdir(previous)
+
+        self.assertTrue(run_dir.is_absolute())
+        for episode in range(3):
+            events = load_episode_events(run_dir, episode)
+            initial = events[0]["frames"]
+            for camera in ("global", "wrist"):
+                self.assertFalse(Path(initial[camera]).is_absolute())
+                self.assertTrue((run_dir / initial[camera]).is_file())
+            controls = [
+                event["frames"]
+                for event in events
+                if event["event"] == "control_result"
+            ]
+            self.assertTrue(all(not Path(p).is_absolute() for frames in controls for p in frames.values()))
+
+    def test_reused_control_frames_are_rejected(self):
+        run_dir = self.run_fake()
+        summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+
+        def reuse(events):
+            controls = [e for e in events if e["event"] == "control_result"]
+            checks = [e for e in events if e["event"] == "state_check"]
+            controls[1]["frames"] = dict(controls[0]["frames"])
+            checks[1]["frames"] = dict(controls[1]["frames"])
+            return events
+
+        self._rewrite_events(run_dir, 1, reuse)
+        with self.assertRaisesRegex(MetricsError, "复用"):
+            load_episode_record(
+                run_dir, 1, 101, run_dir.name, summary["config_sha256"]
+            )
+
+    def test_completed_episode_without_state_check_is_rejected(self):
+        run_dir = self.run_fake()
+        summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+        self._rewrite_events(
+            run_dir,
+            0,
+            lambda events: [e for e in events if e["event"] != "state_check"],
+        )
+        with self.assertRaisesRegex(MetricsError, "state_check"):
+            load_episode_record(
+                run_dir, 0, 100, run_dir.name, summary["config_sha256"]
+            )
+
+    def test_completed_episode_requires_state_check_after_last_control(self):
+        run_dir = self.run_fake()
+        summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+
+        def drop_final_check(events):
+            last_check = max(
+                i for i, e in enumerate(events) if e["event"] == "state_check"
+            )
+            return [e for i, e in enumerate(events) if i != last_check]
+
+        self._rewrite_events(run_dir, 0, drop_final_check)
+        with self.assertRaisesRegex(MetricsError, "之后没有 state_check"):
+            load_episode_record(
+                run_dir, 0, 100, run_dir.name, summary["config_sha256"]
+            )
+
+    def test_initial_state_check_must_use_reset_frames(self):
+        run_dir = self.run_fake()
+        summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+        original_events = load_episode_events(run_dir, 0)
+
+        def with_initial(events, use_reset_frames):
+            template = json.loads(
+                json.dumps(next(e for e in events if e["event"] == "state_check"))
+            )
+            template["step"] = 0
+            template["label"] = "success"
+            if use_reset_frames:
+                template["frames"] = dict(events[0]["frames"])
+            else:
+                first_control = next(
+                    e for e in events if e["event"] == "control_result"
+                )
+                template["frames"] = dict(first_control["frames"])
+            return [events[0], template] + events[1:]
+
+        self._rewrite_events(
+            run_dir, 0, lambda events: with_initial(events, True)
+        )
+        record = load_episode_record(
+            run_dir, 0, 100, run_dir.name, summary["config_sha256"]
+        )
+        self.assertTrue(record.success)
+
+        self._rewrite_events(
+            run_dir, 0, lambda events: with_initial(original_events, False)
+        )
+        with self.assertRaisesRegex(MetricsError, "初始画面"):
+            load_episode_record(
+                run_dir, 0, 100, run_dir.name, summary["config_sha256"]
+            )
+
+    def test_step_limit_without_state_check_is_allowed(self):
+        def early_agent(task, limits, initial_frames, control):
+            control.final_outcome = "none"
+            return {"termination": "step_limit", "agent_claimed_success": False}
+
+        run_dir = self.run_fake(episodes=1, run_episode_fn=early_agent)
+        record = load_episode_record(
+            run_dir, 0, 100, run_dir.name,
+            json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))[
+                "config_sha256"
+            ],
+        )
+        self.assertEqual(record.steps, 0)
+        self.assertEqual(record.termination, "step_limit")
 
     def test_unexpected_agent_exception_aborts_without_summary(self):
         def raising_agent(*args, **kwargs):

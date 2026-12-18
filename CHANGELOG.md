@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 2026-12-19 · 丁：修复相对 logs 路径下帧路径重复拼接；评测校验增加跨步帧复用拒绝、`completed` 局末复核完整性，以及首个动作前 `state_check` 对 reset 初始帧的核对。传给 `run_episode` 的 task 补齐由角色派生的 `target_color/place_color`，并保留 `agent_error` 原因。新增 7 项回归测试，共 32 项。
+
 - 2026-12-18 · 丁：实现评测循环、统一日志写入器、指标与失败统计、单变量对照比较器（PR #3）；`eval/logwriter.log_event` 供乙/丙记录事件。`Controller.reset(frame_dir=...)`、`get_state()` 与丙的 `run_episode` 仍待接入，真实 15 局尚未产出。
 
 - 2026-12-18 · 甲：将 A-01、A-02、A-03、A-06、A-07 的实现说明并入共享契约 §1、§2.1 和 §4.4。以下记录说明当前环境行为，相关契约增补列为 v1.0 后续版本提案，不改变本次冻结要求。

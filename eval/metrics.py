@@ -175,6 +175,11 @@ def load_episode_record(
     if _require(starts[0], "config_sha256", "episode_start") != expected_config_sha256:
         _fail(f"ep{episode:03d} episode_start.config_sha256 与 run.json 不一致")
     _require(starts[0], "task", "episode_start")
+    initial_frames: Optional[Dict[str, str]] = None
+    if "frames" in starts[0]:
+        initial_frames = _frames_for_event(
+            run_path, starts[0]["frames"], f"ep{episode:03d}.episode_start"
+        )
 
     ends = [(i, event) for i, event in enumerate(events) if event["event"] == "episode_end"]
     if len(ends) != 1:
@@ -203,6 +208,12 @@ def load_episode_record(
         _fail(f"ep{episode:03d} episode_end.agent_claimed_success 必须是布尔值")
 
     last_control_frames: Optional[Dict[str, str]] = None
+    last_control_index: Optional[int] = None
+    seen_control_frames = (
+        set(initial_frames.values()) if initial_frames is not None else set()
+    )
+    last_state_check_index: Optional[int] = None
+    last_state_check_label: Optional[str] = None
     steps = 0
     recovery_count = 0
     model_ids = set()
@@ -215,11 +226,26 @@ def load_episode_record(
         if "frames" in event:
             current_frames = _frames_for_event(run_path, event["frames"], where)
             if name == "control_result":
+                reused = sorted(
+                    set(current_frames.values()) & seen_control_frames
+                )
+                if reused:
+                    _fail(
+                        f"{where} 复用了此前步骤（或初始画面）的帧路径: "
+                        + "、".join(reused)
+                    )
+                seen_control_frames.update(current_frames.values())
                 last_control_frames = current_frames
+                last_control_index = index
             elif name == "state_check":
                 if last_control_frames is None:
-                    _fail(f"{where} 之前没有 control_result")
-                if current_frames != last_control_frames:
+                    # 允许在首个 action 前做一次基于 reset 初始帧的状态检查；
+                    # 它必须正好使用 episode_start 记录的初始双相机帧。
+                    if initial_frames is None:
+                        _fail(f"{where} 之前没有 control_result，也没有初始帧可供核对")
+                    if current_frames != initial_frames:
+                        _fail(f"{where} 在首个 control_result 之前没有使用本局 reset 的初始画面")
+                elif current_frames != last_control_frames:
                     _fail(f"{where} 没有使用最新的 control_result 画面")
         if name == "control_result":
             steps += 1
@@ -229,6 +255,11 @@ def load_episode_record(
                 event.get("step_index"), bool
             ):
                 _fail(f"{where} control_result.step_index 必须是整数")
+            if event["step_index"] != steps:
+                _fail(
+                    f"{where} control_result.step_index 必须按 1、2、… 递增，"
+                    f"这里应为 {steps}，得到 {event['step_index']!r}"
+                )
         elif name == "state_check":
             for key in (
                 "label",
@@ -244,6 +275,8 @@ def load_episode_record(
                 _fail(f"{where} state_check.label 非法: {label!r}")
             if label in FAILED_STATE_LABELS:
                 last_failed_label = label
+            last_state_check_index = index
+            last_state_check_label = label
             model_ids.add(str(event["model_id"]))
             prompt_versions.add(str(event["prompt_version"]))
         elif name == "recovery":
@@ -255,6 +288,28 @@ def load_episode_record(
 
     if end.get("steps") != steps:
         _fail(f"ep{episode:03d} episode_end.steps={end.get('steps')} 与 control_result 数量 {steps} 不一致")
+
+    if end["termination"] == "completed":
+        if last_control_index is None:
+            _fail(f"ep{episode:03d} termination=completed 但没有任何 control_result")
+        if (
+            last_state_check_index is None
+            or last_state_check_index < last_control_index
+        ):
+            _fail(
+                f"ep{episode:03d} termination=completed 但最后一个 control_result "
+                "之后没有 state_check"
+            )
+        if last_state_check_label != "success":
+            _fail(
+                f"ep{episode:03d} termination=completed 的最后一条 state_check "
+                f"必须是 success，得到 {last_state_check_label!r}"
+            )
+        if end["agent_claimed_success"] is not True:
+            _fail(
+                f"ep{episode:03d} termination=completed 时 "
+                "agent_claimed_success 必须为 true"
+            )
 
     if judge["verdict"] == "success":
         failure_label = ""

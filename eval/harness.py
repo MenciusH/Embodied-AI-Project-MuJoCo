@@ -182,7 +182,7 @@ def _validate_reset_result(
     return result
 
 
-def _validate_agent_result(result: Any) -> Tuple[str, bool]:
+def _validate_agent_result(result: Any) -> Tuple[str, bool, Optional[str]]:
     if not isinstance(result, Mapping):
         raise EvaluationError("run_episode 必须返回对象")
     if "termination" not in result or "agent_claimed_success" not in result:
@@ -195,7 +195,22 @@ def _validate_agent_result(result: Any) -> Tuple[str, bool]:
         raise EvaluationError(f"run_episode.termination 非法: {termination!r}")
     if not isinstance(claimed, bool):
         raise EvaluationError("run_episode.agent_claimed_success 必须是布尔值")
-    return str(termination), claimed
+    error = result.get("agent_error")
+    if error is not None and (not isinstance(error, str) or not error.strip()):
+        raise EvaluationError("run_episode.agent_error 必须是非空字符串（若提供）")
+    return str(termination), claimed, error
+
+
+def _task_for_agent(config: Mapping[str, Any]) -> Dict[str, Any]:
+    """复制 task 并补齐丙 move_to(color) 需要的目标/容器颜色（由物体角色派生）。"""
+
+    task = dict(config["task"])
+    colors = {
+        obj["id"]: str(obj["color"]).lower() for obj in config["objects"]
+    }
+    task["target_color"] = colors[task["target_id"]]
+    task["place_color"] = colors[task["place_id"]]
+    return task
 
 
 def _validate_judge_result(result: Any) -> Mapping[str, Any]:
@@ -274,6 +289,7 @@ def run_evaluation(
 
     loaded = load_config(config_path)
     config = effective_config(loaded, seed)
+    task = _task_for_agent(config)
     run_episode_fn = run_episode_fn or _default_run_episode()
     judge_fn = judge_fn or _default_judge()
     controller_factory = controller_factory or _default_component_factory()
@@ -299,7 +315,10 @@ def run_evaluation(
 
     now = clock or _default_clock
     started_at = now()
-    logs_root_path = Path(logs_root)
+    # Controller 返回的帧路径会原样拼到它收到的 frame_dir 上；这里统一用
+    # 绝对路径传入，避免相对 logs 目录被 Controller 和评测器重复拼接。
+    # JSONL 中的帧路径仍由 logwriter 规范化为 run 相对路径。
+    logs_root_path = Path(logs_root).resolve()
     safe_tag = _sanitize_tag(tag)
     run_dir = _new_run_dir(logs_root_path, started_at, safe_tag)
     run_id = run_dir.name
@@ -343,23 +362,28 @@ def run_evaluation(
             frame_dir = run_dir / "episodes" / f"ep{episode:03d}" / "frames"
             frame_dir.mkdir(parents=True, exist_ok=True)
             with episode_context(run_dir, run_id, episode, episode_seed):
+                reset_result = reset(episode_seed, frame_dir=frame_dir)
+                _validate_reset_result(reset_result, run_dir, frame_dir)
                 append_event(
                     run_dir,
                     "episode_start",
                     step=0,
                     actor="eval",
-                    task=config["task"],
+                    task=task,
                     config_sha256=config_sha256,
+                    # 保存 reset 后的初始双相机帧；首步 action 之前若发生
+                    # state_check，评测器据此核对它确实用了本局初始画面。
+                    frames=reset_result["frames"],
                 )
-                reset_result = reset(episode_seed, frame_dir=frame_dir)
-                _validate_reset_result(reset_result, run_dir, frame_dir)
                 agent_result = run_episode_fn(
-                    config["task"],
+                    task,
                     config["limits"],
                     reset_result["frames"],
                     control,
                 )
-                termination, claimed = _validate_agent_result(agent_result)
+                termination, claimed, agent_error = _validate_agent_result(
+                    agent_result
+                )
                 state = _get_terminal_state(control)
                 judged = _validate_judge_result(judge_fn(state, config))
                 steps = _count_control_results(run_dir, episode)
@@ -370,16 +394,21 @@ def run_evaluation(
                     actor="judge",
                     **dict(judged),
                 )
+                end_fields: Dict[str, Any] = {
+                    "success": judged["verdict"] == "success",
+                    "stage_score": judged["stage_score"],
+                    "steps": steps,
+                    "termination": termination,
+                    "agent_claimed_success": claimed,
+                }
+                if agent_error is not None:
+                    end_fields["agent_error"] = agent_error
                 append_event(
                     run_dir,
                     "episode_end",
                     step=steps,
                     actor="eval",
-                    success=judged["verdict"] == "success",
-                    stage_score=judged["stage_score"],
-                    steps=steps,
-                    termination=termination,
-                    agent_claimed_success=claimed,
+                    **end_fields,
                 )
             completed += 1
             run_doc["episodes_completed"] = completed

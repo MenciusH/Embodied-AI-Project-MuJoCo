@@ -29,6 +29,11 @@ python -m eval.run --episodes 15 --seed 0
 5. 无论丙怎样终止，都调用甲的 `judge`；
 6. 写 `judge`、`episode_end`，再由原始 JSONL 重算并输出汇总。
 
+传给丙的 `task` 是 `config.task` 的副本，并附加由 `target_id` / `place_id` 对应
+物体 `color` 派生的 `target_color` / `place_color`；`config.json` 原样保留。
+若 `run_episode` 返回 `agent_error` 说明字符串，评测器会写入
+`episode_end.agent_error`，状态检查解析失败时保留原因。
+
 ## 文件
 
 | 文件 | 作用 |
@@ -83,8 +88,17 @@ schema_version, ts, run_id, episode, seed, step, actor, event
 ```
 
 帧路径可以是绝对路径或相对于 run 目录的路径，日志里统一保存为相对 run 目录的
-POSIX 路径。`state_check` 必须引用最新一次 `control_result` 的画面，评测器会在
-结束时核对这一点和文件是否存在。
+POSIX 路径。`episode_start.frames` 记录 reset 后双相机初始帧。评测器在结束时核对
+文件存在，并检查：
+
+- 同一局的 `control_result` 不复用此前步骤或初始 reset 的帧路径，
+  `control_result.step_index` 从 1 连续递增；
+- `state_check` 引用最新一次 `control_result` 的画面；首个 `control_result` 之前
+  可以基于 reset 初始帧做检查，但必须与 `episode_start.frames` 一致；
+- `termination=completed` 的局不能没有动作，最后一个 `control_result` 之后必须有
+  `state_check`，且最后一条状态检查为 `success`、`agent_claimed_success=true`。
+  `agent_error` 或达到重试/步数上限且尚未到达复核阶段的局可以不产生
+  `state_check`。
 
 ## 产物口径
 
