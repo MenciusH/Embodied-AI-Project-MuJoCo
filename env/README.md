@@ -20,7 +20,7 @@
 
 ## 甲交给乙的环境
 
-**建议乙先用默认的 `OSC_POSE` 和固定布局调通抓放。** 用相机估计目标位置后，根据目标与 TCP 的位姿差循环发送末端增量指令，直到到达目标或超时。这样可以复用现成控制器，省去自己写逆运动学（IK）求解器和关节控制器的工作。
+**建议乙保留默认控制器 `OSC_POSE`，调试抓放时显式调用 `env.reset(seed, layout="fixed")`。** 用相机估计目标位置后，根据目标与 TCP 的位姿差循环发送末端增量指令，直到到达目标或超时。这样可以复用现成控制器，省去自己写逆运动学（IK）求解器和关节控制器的工作。
 
 | 甲已完成并在本机验证 | 乙可以直接使用 |
 |---|---|
@@ -37,7 +37,7 @@
 |---|---|
 | `env.model`、`env.data` | MuJoCo 模型和实时仿真数据 |
 | `env.reset(seed=0, layout="fixed")` | 固定布局调试 |
-| `env.reset(seed=0)` | 按当前配置随机复位，同一种子复现布局 |
+| `env.reset(seed=0)` | 按配置复位。基准布局为 `random`，相同种子可复现；固定配置仍用 `fixed` |
 | `env.step(action)` | 推进一个控制周期，接收归一化向量，维度见 `env.action_dim` |
 | `env.gripper_width_m` | 当前夹爪开度，单位为米 |
 | `env.render(camera)`、`env.render(camera, depth=True)` | 分别读取 RGB 和米制深度数组，`camera` 可选 `"global"` 或 `"wrist"` |
@@ -250,7 +250,7 @@ MUJOCO_GL=egl python -m env.preview
 ## 乙需要对接的部分
 
 乙用选定的控制器封装四个动作原语。
-`reset`、`step` 均不返回帧，动作后主动调用 `render` 获取新图。由乙把数组保存成每步唯一的帧路径，再根据共享契约返回给丙。
+甲的 `env.reset(seed)` 和 `env.step(action)` 均返回 `None`。乙在复位和每个动作原语结束后分别调用 `env.render("global")`、`env.render("wrist")`，将图像保存到本步独立文件。按共享契约，`Controller.reset` 向丁返回初始帧路径，`Controller.step` 向丙返回最新帧路径和执行结果。
 
 ### 抓取偏移与自动重抓
 
