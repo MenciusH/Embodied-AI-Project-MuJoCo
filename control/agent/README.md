@@ -1,16 +1,18 @@
 # control/agent/ —— 丙（大模型闭环）
 
-契约依据：`docs/附录-共享契约.md` 第 1.3（状态检查边界）、2（动作接口）、3（日志事件）、4.2（`run_episode` 调用时序）。
+契约依据：`docs/附录-共享契约.md` 第 1.3（状态检查边界）、2（动作接口）、3（日志事件）、4.2（`run_episode` 调用时序）。Issue #6：真实视觉 provider 与 `model_id` 接入。
 
 ## 文件与职责
 
 | 文件 | 职责 |
 | --- | --- |
-| `run_episode.py` | 单局闭环入口：子目标拆解、逐步状态检查、恢复与重试 / 步数守卫，返回 `termination` 与 `agent_claimed_success` |
+| `run_episode.py` | 单局闭环入口：子目标拆解、逐步状态检查、恢复与重试 / 步数守卫；内部默认构造真实 VLM provider，返回 `termination` 与 `agent_claimed_success` |
 | `state_check.py` | 运行期状态检查：输入最新双相机画面与上一步执行结果，输出 `label/confidence/reason`；非法输出抛 `AgentProtocolError` |
+| `vlm_provider.py` | 真实视觉 VLM provider（OpenAI 兼容多模态 chat completions）与默认工厂；模型 / 开关走环境变量，密钥不入库 |
 | `types.py` | 标签、终止原因、乙执行错误码、四个动作原语枚举与动作构造函数 |
-| `prompts.py` | 任务分解与状态检查提示词模板、`prompt_version`、占位 `model_id` |
-| `test_agent.py` | 单元测试：完成、恢复、重试上限、步数上限、`agent_error`、标签校验与边界检查 |
+| `prompts.py` | 任务分解与状态检查提示词模板、`prompt_version`、规则桩占位 `model_id` |
+| `test_agent.py` | 骨架单测：完成、恢复、重试上限、步数上限、`agent_error`、标签校验与边界检查 |
+| `test_vlm_provider.py` | Issue #6 单测：VLM 消息构造与解析、配置缺失不静默放行、`model_id` 登记、日志异常不吞 |
 
 ## 固定签名（冻结后不改语义）
 
@@ -23,22 +25,34 @@ def run_episode(task, limits, initial_frames, control) -> dict:
     #  "agent_claimed_success": bool}
 ```
 
-`run_episode` 额外的 `provider / logger / model_id` 为可选注入参数，缺省走规则桩，不影响丁的默认调用。
+丁的评测循环按四参调用，**不传** `provider / model_id / logger`；真实 provider 由 `control/agent` 内部默认构造。`provider / logger / model_id` 仅留给显式单测与冒烟。
+
+## VLM 配置（环境变量，密钥不入库）
+
+| 变量 | 作用 |
+| --- | --- |
+| `AGENT_PROVIDER` | `vlm`（默认）走真实 `VLMProvider`；`rule` 为显式冒烟 / 单测开关，走 `RuleProvider`（`model_id="rule-stub"`，只能冒烟，不能当正式成绩） |
+| `AGENT_VLM_BASE_URL` | OpenAI 兼容 chat completions 接口地址 |
+| `AGENT_VLM_MODEL` | 请求模型名，同时作为写入 `state_check` 的 `model_id`；同一 run 固定一致 |
+| `AGENT_VLM_API_KEY` | 接口密钥；仅运行时读取，不入库、不写日志、不进 `reason` |
+
+未配置 `base_url / key` 时，provider 在状态检查时抛 `AgentProtocolError`，`run_episode` 终止 `agent_error`；**不会**回退规则桩静默放行。
 
 ## 边界（红线）
 
 - 丙**不** import `env`、**不**调用甲的 `judge`、**不**读物体真值位姿；成绩只由甲 `judge` 在局末给出。
 - 抓空 / 抓错 / 偏移是丙的状态检查标签；乙的执行错误码只有 `ok / no_solution / timeout`，两者分字段记录，不混写。
 - 动作原语只用 `move_to / close_gripper / lift / open_gripper`。
-- 丙不自己拼 JSONL 日志；事件默认经丁的 `eval.logwriter.log_event` 写入（惰性导入，未接入日志上下文时静默跳过），可选 `logger` 回调仅供单元测试捕获。
+- 丙不自己拼 JSONL 日志；事件经丁的 `eval.logwriter.log_event` 写入。仅在无 `episode_context` 的独立单测场景降级；评测上下文内的字段校验 `ValueError`、写盘 `FileNotFoundError / OSError` 必须向上暴露，不静默丢事件（Issue #6）。
 - 状态检查解析 / 标签非法 → 终止为 `agent_error`，不得当成 `success`。
+- `model_id` 写实际模型标识，`prompt_version` 仍用 `p1`；同一 run 的 `model_id`、`prompt_version` 必须一致。
 
 ## 测试
 
 仓库根目录：
 
 ```bash
-python -m unittest control.agent.test_agent -v
+python -m unittest control.agent.test_agent control.agent.test_vlm_provider -v
 pytest -q
 ```
 
@@ -50,9 +64,11 @@ pytest -q
 - 状态检查输入为最新 `global + wrist` 双相机帧；返回 `label / confidence / reason`，事件另带 `model_id / prompt_version`。
 - 恢复只由丙的状态检查标签或乙的 `no_solution / timeout` 触发；`grasp_offset_m` 由乙在规划时注入一次，丙不施加物理偏移。
 - 丙不调 `env.get_state()`、不调 `judge`、不算成绩；终态计分只由甲 `judge` 在局末给丁。
+- **目标颜色**：`target_color / place_color` 由丁在调用前按物体角色派生并补齐进 `task`；丙从 `task` 读取，red / blue 仅为缺省兜底，正常评测不靠兜底。
 
-## 待对接缺口（不阻塞骨架合并，在 Issue #2 留档）
+## Issue #6 落地状态
 
-1. **目标定位字段**：`move_to` 的 `color` 模式需要目标 / 容器颜色；当前从 `task.target_color / task.place_color` 读取，缺省按当前场景 red / blue 兜底（在乙 `SUPPORTED_COLORS` 内）。需确认 `task` 是否增补颜色字段，或契约增补 `id` 模式（丙发目标 id、乙查 `config.objects` 定位）。
-2. **VLM provider**：当前 `RuleProvider` 为骨架桩；接云端 / 本地 VLM 时实现同签名 `Provider` 并注入 `run_episode(provider=...)`，`model_id` 与 `prompt_version` 的登记方式需与丁对齐。
-3. **真实帧**：`latest_frames` 路径由乙落盘后提供；丙只引用路径，不渲染画面。`gripper_width_m` 已随 `last_execution` 传给 provider，可用于抓空 / 松开判断。
+- **真实 provider**：`VLMProvider` 输入最新 `global + wrist` 帧（base64 data URL）加任务 / 子目标 / 上一步动作与执行结果，输出四标签之一、`confidence`、`reason`；非法 JSON、非法标签、调用失败都抛 `AgentProtocolError` → `agent_error`。
+- **model_id**：provider 自带 `model_id`，`run_episode` 整局解析一次并写进每条 `state_check`；显式 `model_id` 参数仅用于单测覆盖。
+- **日志异常**：`emit` 只降级无上下文的 `RuntimeError / NotImplementedError`，其余异常上抛。
+- **验收链路**（抓空 / 偏移判定 → recovery → 重抓成功）由丁在真实 MuJoCo + 真实 VLM 环境冒烟跑通；最终成绩仍以甲 `judge` 为准。

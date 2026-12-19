@@ -10,11 +10,14 @@ from .types import (
     Label,
     Termination,
 )
+from .vlm_provider import VLMProvider, build_default_provider
 
 __all__ = [
     "run_episode",
     "state_check",
     "RuleProvider",
+    "VLMProvider",
+    "build_default_provider",
     "AgentProtocolError",
     "ControlErrorCode",
     "Label",

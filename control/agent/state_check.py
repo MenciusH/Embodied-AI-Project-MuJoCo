@@ -7,8 +7,9 @@ def state_check(task, subgoal, latest_frames, last_action, last_execution) -> di
 ```
 
 只看最新两台相机画面、任务、当前子指令和上一步执行结果；不读仿真真值、不调用甲的 judge。
-`provider` 是状态检查的模型适配层（规则桩 / 本地 VLM / 云端 VLM），由 `run_episode` 注入；
-未注入时用 `RuleProvider` 占位，真实画面判断待 VLM 接入。
+`provider` 是状态检查的模型适配层（规则桩 / 本地 VLM / 云端 VLM），由 `run_episode` 注入。
+Issue #6：`run_episode` 默认路径必须使用真实 VLM provider；`RuleProvider` 只留给显式
+单测 / 冒烟（`model_id="rule-stub"`，不能当正式成绩），底层 `state_check` 未注入时用它占位。
 """
 from __future__ import annotations
 
@@ -43,11 +44,14 @@ def _validate(raw: Any) -> Dict[str, Any]:
 
 
 class RuleProvider:
-    """规则桩：不接画面，仅用于骨架联调与单元测试。
+    """规则桩：不接画面，仅用于显式单测 / 冒烟（Issue #6）。
 
     优先读取执行结果里的 `hinted_label`（测试 / 占位用，真实乙不提供该字段）；
     否则占位放行并在 reason 注明“无视觉证据”。它不是解析失败，不触发 agent_error。
+    `model_id="rule-stub"` 只能用于冒烟，正式成绩必须来自真实 VLM provider。
     """
+
+    model_id = "rule-stub"
 
     def __call__(
         self,
