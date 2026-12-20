@@ -21,7 +21,9 @@ import json
 import mimetypes
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
@@ -32,6 +34,8 @@ from .types import AgentProtocolError
 Client = Callable[[str, str, Dict[str, Any]], str]
 #: ``image_loader(path) -> 图片字节``，单测注入以隔离真实帧文件。
 ImageLoader = Callable[[str], bytes]
+DEFAULT_USER_AGENT = "embodied-ai-eval/1.0"
+DEFAULT_MAX_TOKENS = 1024
 
 
 def _read_image(path: str, loader: Optional[ImageLoader]) -> bytes:
@@ -86,6 +90,9 @@ class VLMProvider:
         client:    可注入的调用函数，便于单测隔离网络；正式运行走 :meth:`_http_chat`。
         image_loader: 可注入的帧读取函数，便于单测隔离真实文件。
         timeout_s: 单次请求超时秒数。
+        max_tokens: 单次回复 token 上限；推理模型需要为思维链留出预算。
+        user_agent: HTTP User-Agent（避免被要求正常客户端标识的网关拒绝）。
+        session_id: OpenCode 系网关的稳定会话 ID；缺省每次 provider 创建生成。
     """
 
     def __init__(
@@ -97,6 +104,9 @@ class VLMProvider:
         client: Optional[Client] = None,
         image_loader: Optional[ImageLoader] = None,
         timeout_s: float = 10.0,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
+        user_agent: str = DEFAULT_USER_AGENT,
+        session_id: Optional[str] = None,
     ) -> None:
         if not model_id:
             raise AgentProtocolError("VLMProvider 需要非空 model_id")
@@ -107,6 +117,9 @@ class VLMProvider:
         self._client = client
         self._image_loader = image_loader
         self._timeout_s = float(timeout_s)
+        self._max_tokens = int(max_tokens)
+        self._user_agent = user_agent
+        self._session_id = session_id or ("ses_" + uuid.uuid4().hex)
 
     def __call__(
         self,
@@ -143,23 +156,33 @@ class VLMProvider:
                 "正式评测不得回退规则桩静默放行"
             )
 
+    def _request_headers(self) -> Dict[str, str]:
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self._api_key}",
+            "User-Agent": self._user_agent,
+        }
+        host = (urllib.parse.urlparse(self._base_url or "").hostname or "").lower()
+        if host == "opencode.ai" or host.endswith(".opencode.ai"):
+            # OpenCode Go 自 2026-09 起要求每个会话带稳定会话头，缺失会 400
+            # MissingSessionID；同一 provider 实例在同一局复用同一 ID。
+            headers["x-opencode-session"] = self._session_id
+        return headers
+
     def _http_chat(self, messages: Dict[str, Any]) -> str:
         body = json.dumps(
             {
                 "model": self._model,
                 "messages": messages,
                 "temperature": 0.1,
-                "max_tokens": 256,
+                "max_tokens": self._max_tokens,
             }
         ).encode("utf-8")
         request = urllib.request.Request(
             self._base_url,
             data=body,
             method="POST",
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self._api_key}",
-            },
+            headers=self._request_headers(),
         )
         try:
             with urllib.request.urlopen(request, timeout=self._timeout_s) as response:
@@ -167,9 +190,16 @@ class VLMProvider:
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, ValueError) as exc:
             raise AgentProtocolError(f"VLM 调用失败: {exc}") from exc
         try:
-            return data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            content = choice["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
             raise AgentProtocolError(f"VLM 响应结构非法: {exc}") from exc
+        if not isinstance(content, str) or not content.strip():
+            finish = choice.get("finish_reason") if isinstance(choice, dict) else None
+            raise AgentProtocolError(
+                f"VLM 响应 content 为空（finish_reason={finish!r}）"
+            )
+        return content
 
     def _build_messages(
         self,
