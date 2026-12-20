@@ -10,6 +10,10 @@ run_episode(task, limits, initial_frames, control) -> {
 边界：丙不调用 `judge`、不算成绩、不读物体真值；阶段与成绩由丁在局末调用甲的 `judge` 给出。
 日志：丙只通过可选 `logger` 回调产出事件 dict（`actor="agent"`）；写 JSONL 归丁的 `append_event`，
 丙不自己拼日志行。
+
+Issue #6：冻结四参签名，丁不传 provider / model_id / logger；真实 VLM provider 由本模块
+内部默认构造（模型 / 开关走环境变量，密钥不入库）。`provider / logger / model_id` 仅留给
+显式单测与冒烟。
 """
 from __future__ import annotations
 
@@ -17,7 +21,8 @@ import importlib
 from typing import Any, Callable, Dict, Optional
 
 from .prompts import DEFAULT_MODEL_ID, PROMPT_VERSION
-from .state_check import Provider, RuleProvider, state_check
+from .state_check import Provider, state_check
+from .vlm_provider import build_default_provider
 from .types import (
     AgentProtocolError,
     ControlErrorCode,
@@ -67,7 +72,9 @@ def run_episode(
     limits = limits or {}
     max_retries = int(limits.get("max_retries_per_subgoal", 2))
     max_steps = int(limits.get("max_total_steps", 240))
-    provider = provider or RuleProvider()
+    provider = provider or build_default_provider()
+    # model_id 整局解析一次，保证同一 run 的 state_check 事件 model_id 一致（Issue #6）。
+    resolved_model_id = model_id or getattr(provider, "model_id", None) or DEFAULT_MODEL_ID
     state: Dict[str, Any] = {"steps": 0, "claimed": False, "frames": initial_frames or {}, "last_step": 0}
 
     def _step_index() -> int:
@@ -79,7 +86,7 @@ def run_episode(
         # schema_version / ts / run_id / episode / seed 由丁的写入器统一补齐。
         payload: Dict[str, Any] = {
             "actor": "agent",
-            "model_id": model_id or DEFAULT_MODEL_ID,
+            "model_id": resolved_model_id,
             "prompt_version": PROMPT_VERSION,
             **fields,
         }
@@ -88,10 +95,19 @@ def run_episode(
             logger({"event": event, **payload})
             return
         try:
-            log_event = importlib.import_module("eval.logwriter").log_event
+            logwriter = importlib.import_module("eval.logwriter")
+        except ImportError:
+            # 未接入丁的日志模块（独立单测 / 冒烟）：降级跳过。
+            return
+        log_event = getattr(logwriter, "log_event", None)
+        if not callable(log_event):
+            return
+        try:
             log_event(event, **payload)
-        except Exception:
-            # 未接入丁的日志上下文或独立单测时静默跳过，不影响闭环本身。
+        except (RuntimeError, NotImplementedError):
+            # 仅“无 episode_context 的独立单测”场景降级（logwriter.current_run_dir 抛
+            # RuntimeError）；评测上下文内的字段校验 ValueError、写盘 FileNotFoundError /
+            # OSError 必须向上暴露，不静默丢事件（Issue #6）。
             return
 
     def check(sub: SubGoal, action: Optional[Dict[str, Any]], execution: Dict[str, Any]) -> Dict[str, Any]:

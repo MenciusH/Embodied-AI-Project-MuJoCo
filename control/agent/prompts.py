@@ -1,7 +1,8 @@
 """提示词模板与版本登记（契约 4.4：提示词消融必须记录 prompt_version）。
 
-真实 VLM 接入后，`model_id` 由 `run_episode` 注入并写进 `state_check` 事件；
-本文件只保留模板、版本号与默认占位模型名，不含任何密钥。
+真实 VLM 的 `model_id` 由 provider 自身声明、`run_episode` 整局固定后写进
+`state_check` 事件；本文件只保留模板、版本号与规则桩占位模型名，不含任何密钥。
+`rule-stub` 只能用于冒烟，不能当正式成绩（Issue #6）。
 """
 from __future__ import annotations
 
