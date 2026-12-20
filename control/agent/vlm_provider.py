@@ -35,7 +35,7 @@ Client = Callable[[str, str, Dict[str, Any]], str]
 #: ``image_loader(path) -> 图片字节``，单测注入以隔离真实帧文件。
 ImageLoader = Callable[[str], bytes]
 DEFAULT_USER_AGENT = "embodied-ai-eval/1.0"
-DEFAULT_MAX_TOKENS = 1024
+DEFAULT_MAX_TOKENS = 2048
 
 
 def _read_image(path: str, loader: Optional[ImageLoader]) -> bytes:
@@ -103,7 +103,7 @@ class VLMProvider:
         model: Optional[str] = None,
         client: Optional[Client] = None,
         image_loader: Optional[ImageLoader] = None,
-        timeout_s: float = 10.0,
+        timeout_s: float = 60.0,
         max_tokens: int = DEFAULT_MAX_TOKENS,
         user_agent: str = DEFAULT_USER_AGENT,
         session_id: Optional[str] = None,
@@ -192,10 +192,14 @@ class VLMProvider:
         try:
             choice = data["choices"][0]
             content = choice["message"]["content"]
+            finish = choice.get("finish_reason")
         except (KeyError, IndexError, TypeError) as exc:
             raise AgentProtocolError(f"VLM 响应结构非法: {exc}") from exc
+        if finish == "length":
+            raise AgentProtocolError(
+                f"VLM 响应被 max_tokens 截断（finish_reason={finish!r}）"
+            )
         if not isinstance(content, str) or not content.strip():
-            finish = choice.get("finish_reason") if isinstance(choice, dict) else None
             raise AgentProtocolError(
                 f"VLM 响应 content 为空（finish_reason={finish!r}）"
             )

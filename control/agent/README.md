@@ -42,7 +42,7 @@ OpenCode Go（`https://opencode.ai/inference/go/openai/v1/chat/completions`）�
 
 - `VLMProvider` 会发送可识别的 `User-Agent: embodied-ai-eval/1.0`（默认 `Python-urllib` 会被 Cloudflare 1010 拒绝）。
 - 对 `*.opencode.ai` 自动附带每个 provider 实例稳定一致的 `x-opencode-session: ses_<uuid>`（Go 网关缺失会报 400 `MissingSessionID`）。
-- `max_tokens` 默认 1024；推理模型（如 `deepseek-v4.1-flash`）在 256 时可能把额度耗在 reasoning 上而返回空 `content`。
+- `max_tokens` 默认 2048、单次请求超时默认 60 秒；推理模型（如 `deepseek-v4.1-flash`）在 256/1024 时可能把额度耗在 reasoning 上而返回空 `content` 或截断 JSON，10 秒超时也可能在真实长推理时触发 `agent_error`。
 - 示例：`AGENT_VLM_MODEL=deepseek-v4.1-flash`，`AGENT_VLM_BASE_URL=https://opencode.ai/inference/go/openai/v1/chat/completions`。
 
 ## 边界（红线）

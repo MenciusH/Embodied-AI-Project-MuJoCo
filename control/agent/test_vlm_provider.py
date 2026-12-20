@@ -203,7 +203,7 @@ class TestHTTPTransport(unittest.TestCase):
             headers[0]["x-opencode-session"], headers[1]["x-opencode-session"]
         )
         body = json.loads(captured[0].data.decode("utf-8"))
-        self.assertEqual(body["max_tokens"], 1024)
+        self.assertEqual(body["max_tokens"], 2048)
         self.assertNotIn("test-key", captured[0].data.decode("utf-8"))
 
     def test_non_opencode_host_gets_ua_but_no_session_header(self) -> None:
