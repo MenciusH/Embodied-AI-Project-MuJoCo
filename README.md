@@ -57,8 +57,8 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 - `configs/scene.json` 是基准配置，[实验配置目录](configs/experiments/README.md)列出 7 份变体、预览命令及需要组员配合的方案。
 - `env/judge.py` 已实现终态计分，乙的 `controller` 已实现四原语、RGB-D 视觉定位和 `reset/step/get_state`；环境真值测试不得计入正式成绩。
 - 丙的 `control/agent/` 已接入 OpenAI 兼容的真实视觉 `VLMProvider`（PR #8），默认走真实模型；`model_id` 整局固定写入 `state_check`，未配置接口时终止 `agent_error`，不会回退规则桩。`RuleProvider` 只在 `AGENT_PROVIDER=rule` 时作冒烟。接口变量见 [control/agent/README.md](control/agent/README.md)。
-- **正式 15 局仍缺真实 VLM 服务的凭据/地址与实机视觉冒烟（[#6](https://github.com/MenciusH/Embodied-AI-Project-MuJoCo/issues/6) 仍 open）**。丁已用本地 OpenAI 兼容假 HTTP 端点在真实 MuJoCo 上跑通抓取偏移 → `empty_grasp` → `recovery` → 重抓成功日志链路；这是协议/链路证据，不是真实 VLM 成绩。
-- 丁的 `eval/` 已实现评测循环、统一日志写入器、指标与失败统计、单变量对照比较器，接入方式见[评测说明](eval/README.md)；`python3 -m unittest discover -s eval -t .` 跑 32 项单元测试。环境测试 27 项、control 43 项通过；真实环境依赖见 [env/README.md](env/README.md) 的 Python 3.11 / LIBERO 安装说明。
+- `VLMProvider` 已按 OpenCode Go 要求补齐 UA、稳定 `x-opencode-session`、60 秒超时和 2048 token 预算（PR #10）。真实 `deepseek-v4.1-flash` + 真实 MuJoCo 已完成两轮正式 15 局（seed 0–14，代码提交 `d5eace6`，`git_dirty=false`）：基线 **15/15、平均 100 分、5.4 步**；`grasp_offset` **15/15、平均 100 分、10.07 步**，其中 **13/15 局**触发 `empty_grasp → recovery → 重抓成功`。对照比较器确认唯一变量是 `randomization.grasp_offset_m` 0.0→0.02。
+- 丁的 `eval/` 已实现评测循环、统一日志写入器、指标与失败统计、单变量对照比较器，接入方式见[评测说明](eval/README.md)；`python3 -m unittest discover -s eval -t .` 跑 32 项单元测试。环境测试 27 项、control 46 项（含 28 项 agent/provider）通过；真实环境依赖见 [env/README.md](env/README.md) 的 Python 3.11 / LIBERO 安装说明。原始日志和比较结果在本地 `logs/`，未提交到 Git。
 - `make lint` 检查 AGENTS.md 的 200 行 / 8000 字符上限；`make verify` 同时做编译、lint 和评测 CLI 冒烟检查。
 
 ## 开始工作

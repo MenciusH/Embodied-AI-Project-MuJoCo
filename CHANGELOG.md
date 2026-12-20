@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 2026-12-20 · 丁：PR #10 合入（OpenCode Go 的 UA、`x-opencode-session`、60 秒超时、2048 token 预算）。用真实 VLM `deepseek-v4.1-flash` + 真实 MuJoCo 完成两轮正式 15 局：baseline 15/15、100 分、5.4 步；`grasp_offset` 15/15、100 分、10.07 步（13/15 触发 `empty_grasp → recovery → 重抓成功`）；`eval.compare` 单变量检查通过。首轮 baseline 因 10 秒超时/1024 token 预算 13 局 `agent_error`，判无效且未计入成绩。日志与比较结果未入库。
+
 - 2026-12-20 · 丁：PR #8 合入；丙默认真实视觉 `VLMProvider`、`model_id` 整局固定、日志校验异常向上暴露。用本地 OpenAI 兼容假 HTTP 端点与真实 MuJoCo 跑通 `grasp_offset` 1 局（100 分、11 步、1 次 `empty_grasp → recovery → 重抓成功`，仅协议/链路验证，不是真实 VLM 成绩）；未配置 VLM 时 0 步 `agent_error`，不回退 `rule-stub`。真实 VLM 凭据与实机视觉验收仍缺（#6 保持 open），正式 15 局未产出。
 
 - 2026-12-19 · 丁：PR #3、#4、#5 合并后同步状态；评测循环已接乙的 `Controller` 与丙的状态机骨架，并用乙测试里的假 `TabletopEnv` 跑通 1 局日志校验。丙真实视觉 VLM provider 尚未接入（#6），当前正式 15 局、对照实验与报告数据尚未产出。

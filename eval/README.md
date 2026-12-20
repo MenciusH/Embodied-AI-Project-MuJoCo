@@ -7,17 +7,19 @@
 
 - `eval/run.py`、`eval/logwriter.py`、`eval/config.py`、`eval/harness.py`、
   `eval/metrics.py` 已实现并随 PR #3 合入 main；甲的环境、乙的 `Controller` 和
-  丙的 `control/agent/` 闭环与真实 `VLMProvider`（PR #8）也已合入。
-- **正式 15 局仍被[#6](https://github.com/MenciusH/Embodied-AI-Project-MuJoCo/issues/6)
-  阻塞**：provider 代码已就绪，但真实 VLM 服务的 `AGENT_VLM_BASE_URL` /
-  `AGENT_VLM_MODEL` / `AGENT_VLM_API_KEY` 与本机真实视觉冒烟还没完成。未配置时
-  首局直接 `termination=agent_error`（`model_id=None`），不会回退 `rule-stub`
-  静默放行；只有 `AGENT_PROVIDER=rule` 的显式冒烟才写 `model_id=rule-stub`，
-  不能进正式成绩、对照实验或报告。
-- 丁已用本地 OpenAI 兼容假 HTTP 端点（脚本标签，不是 VLM）接真实 MuJoCo 跑通
-  1 局 `grasp_offset`：100 分、11 步、1 次 `empty_grasp → recovery → 重抓成功`，
-  每次请求都带双相机图片。该记录只证明协议与日志链路可用；正式数据仍等真实 VLM
-  配好后产生，先少量冒烟，再跑正式 15 局。
+  丙的 `control/agent/` 闭环与真实 `VLMProvider`（PR #8）也已合入；PR #10
+  补齐 OpenCode Go 的 UA、会话头、60 秒超时和 2048 token 预算。
+- 2026-12-20 已用真实 VLM `deepseek-v4.1-flash` + 真实 MuJoCo 完成正式两轮
+  15 局（seed 0–14，同一代码提交 `d5eace6`、`git_dirty=false`）：
+  基线 `formal-baseline-v2` 15/15 成功、平均 100 分、5.4 步；
+  `grasp_offset` `formal-grasp-offset-v2` 15/15 成功、平均 100 分、10.07 步，
+  13/15 局触发 `empty_grasp → recovery → 重抓成功`。比较器输出
+  `logs/comparisons/baseline-vs-grasp_offset-v2/`，`grasp_offset_m` 0.0→0.02
+  是唯一配置变量，成功率与阶段分差为 0，平均步数差为 +4.67。
+- 正式日志在本地 `logs/`（不提交 Git）。首轮 baseline 因 10 秒超时/1024 token
+  预算出现 13 局 `agent_error`，判为无效、不纳入成绩；提升到 60 秒/2048 token
+  后重跑并得到上述结果。未配置 VLM 时默认路径仍会 `agent_error`，不回退
+  `rule-stub`；只有显式 `AGENT_PROVIDER=rule` 的冒烟才写 `model_id=rule-stub`。
 - 2026-12-18 的假数据门槛由 `eval/test_eval_pipeline.py` 覆盖：它用伪 Controller、
   伪 agent、伪 judge 跑完 3 局并验证全部产物。
 
