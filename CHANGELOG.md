@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 2026-12-20 · 丁：PR #8 合入；丙默认真实视觉 `VLMProvider`、`model_id` 整局固定、日志校验异常向上暴露。用本地 OpenAI 兼容假 HTTP 端点与真实 MuJoCo 跑通 `grasp_offset` 1 局（100 分、11 步、1 次 `empty_grasp → recovery → 重抓成功`，仅协议/链路验证，不是真实 VLM 成绩）；未配置 VLM 时 0 步 `agent_error`，不回退 `rule-stub`。真实 VLM 凭据与实机视觉验收仍缺（#6 保持 open），正式 15 局未产出。
+
 - 2026-12-19 · 丁：PR #3、#4、#5 合并后同步状态；评测循环已接乙的 `Controller` 与丙的状态机骨架，并用乙测试里的假 `TabletopEnv` 跑通 1 局日志校验。丙真实视觉 VLM provider 尚未接入（#6），当前正式 15 局、对照实验与报告数据尚未产出。
 
 - 2026-12-19 · 丁：修复相对 logs 路径下帧路径重复拼接；评测校验增加跨步帧复用拒绝、`completed` 局末复核完整性，以及首个动作前 `state_check` 对 reset 初始帧的核对。传给 `run_episode` 的 task 补齐由角色派生的 `target_color/place_color`，并保留 `agent_error` 原因。新增 7 项回归测试，共 32 项。

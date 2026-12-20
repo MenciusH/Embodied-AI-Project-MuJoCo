@@ -7,12 +7,17 @@
 
 - `eval/run.py`、`eval/logwriter.py`、`eval/config.py`、`eval/harness.py`、
   `eval/metrics.py` 已实现并随 PR #3 合入 main；甲的环境、乙的 `Controller` 和
-  丙的 `control/agent/` 状态机骨架也已合入。
+  丙的 `control/agent/` 闭环与真实 `VLMProvider`（PR #8）也已合入。
 - **正式 15 局仍被[#6](https://github.com/MenciusH/Embodied-AI-Project-MuJoCo/issues/6)
-  阻塞**：丙的默认 `RuleProvider` 不读取任何画面，在没有 `hinted_label` 时总是
-  返回 `success`。即使命令能跑完，当前 `model_id` 也只是 `rule-stub`，不能作为
-  正式的 15 局成绩、对照实验或报告数据。真实视觉 VLM provider 接入后先做少量
-  联调冒烟，再跑正式 15 局。
+  阻塞**：provider 代码已就绪，但真实 VLM 服务的 `AGENT_VLM_BASE_URL` /
+  `AGENT_VLM_MODEL` / `AGENT_VLM_API_KEY` 与本机真实视觉冒烟还没完成。未配置时
+  首局直接 `termination=agent_error`（`model_id=None`），不会回退 `rule-stub`
+  静默放行；只有 `AGENT_PROVIDER=rule` 的显式冒烟才写 `model_id=rule-stub`，
+  不能进正式成绩、对照实验或报告。
+- 丁已用本地 OpenAI 兼容假 HTTP 端点（脚本标签，不是 VLM）接真实 MuJoCo 跑通
+  1 局 `grasp_offset`：100 分、11 步、1 次 `empty_grasp → recovery → 重抓成功`，
+  每次请求都带双相机图片。该记录只证明协议与日志链路可用；正式数据仍等真实 VLM
+  配好后产生，先少量冒烟，再跑正式 15 局。
 - 2026-12-18 的假数据门槛由 `eval/test_eval_pipeline.py` 覆盖：它用伪 Controller、
   伪 agent、伪 judge 跑完 3 局并验证全部产物。
 
