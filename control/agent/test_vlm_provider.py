@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import types
@@ -142,6 +143,116 @@ class TestVLMProvider(unittest.TestCase):
         provider = VLMProvider(model_id="vlm-test", client=client, image_loader=FakeImageLoader())
         with self.assertRaises(AgentProtocolError):
             state_check(TASK, "g2", FRAMES, None, {}, provider=provider)
+
+
+class _FakeHTTPResponse:
+    def __init__(self, payload: bytes) -> None:
+        self._payload = payload
+
+    def __enter__(self) -> "_FakeHTTPResponse":
+        return self
+
+    def __exit__(self, *args: Any) -> bool:
+        return False
+
+    def read(self) -> bytes:
+        return self._payload
+
+
+class TestHTTPTransport(unittest.TestCase):
+    def _response(self, content: str) -> _FakeHTTPResponse:
+        return _FakeHTTPResponse(
+            json.dumps(
+                {
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {"content": content},
+                        }
+                    ]
+                }
+            ).encode("utf-8")
+        )
+
+    def test_opencode_go_headers_session_and_token_budget(self) -> None:
+        captured: List[Any] = []
+        payload = _json("success", 0.8, "ok")
+
+        def fake_urlopen(request: Any, timeout: float = 0) -> _FakeHTTPResponse:
+            captured.append(request)
+            return self._response(payload)
+
+        provider = VLMProvider(
+            model_id="deepseek-v4.1-flash",
+            base_url="https://opencode.ai/inference/go/openai/v1/chat/completions",
+            api_key="test-key",
+            image_loader=FakeImageLoader(),
+        )
+        with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            first = state_check(TASK, "g2", FRAMES, None, {}, provider=provider)
+            state_check(TASK, "g3", FRAMES, None, {}, provider=provider)
+        self.assertEqual(first["label"], "success")
+        self.assertEqual(len(captured), 2)
+        headers = [
+            {key.lower(): value for key, value in request.headers.items()}
+            for request in captured
+        ]
+        self.assertEqual(headers[0]["user-agent"], "embodied-ai-eval/1.0")
+        self.assertTrue(headers[0]["x-opencode-session"].startswith("ses_"))
+        self.assertEqual(
+            headers[0]["x-opencode-session"], headers[1]["x-opencode-session"]
+        )
+        body = json.loads(captured[0].data.decode("utf-8"))
+        self.assertEqual(body["max_tokens"], 2048)
+        self.assertNotIn("test-key", captured[0].data.decode("utf-8"))
+
+    def test_non_opencode_host_gets_ua_but_no_session_header(self) -> None:
+        captured: List[Any] = []
+
+        def fake_urlopen(request: Any, timeout: float = 0) -> _FakeHTTPResponse:
+            captured.append(request)
+            return self._response(_json("success"))
+
+        provider = VLMProvider(
+            model_id="other-vlm",
+            base_url="https://api.example.com/v1/chat/completions",
+            api_key="test-key",
+            image_loader=FakeImageLoader(),
+            max_tokens=2048,
+        )
+        with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            state_check(TASK, "g2", FRAMES, None, {}, provider=provider)
+        headers = {key.lower(): value for key, value in captured[0].headers.items()}
+        self.assertEqual(headers["user-agent"], "embodied-ai-eval/1.0")
+        self.assertNotIn("x-opencode-session", headers)
+        self.assertEqual(
+            json.loads(captured[0].data.decode("utf-8"))["max_tokens"], 2048
+        )
+
+    def test_empty_content_reports_finish_reason(self) -> None:
+        provider = VLMProvider(
+            model_id="deepseek-v4.1-flash",
+            base_url="https://opencode.ai/inference/go/openai/v1/chat/completions",
+            api_key="test-key",
+            image_loader=FakeImageLoader(),
+        )
+        def empty(request: Any, timeout: float = 0) -> _FakeHTTPResponse:
+            return _FakeHTTPResponse(
+                json.dumps(
+                    {
+                        "choices": [
+                            {
+                                "finish_reason": "length",
+                                "message": {"content": ""},
+                            }
+                        ]
+                    }
+                ).encode("utf-8")
+            )
+
+        with mock.patch("urllib.request.urlopen", side_effect=empty):
+            with self.assertRaisesRegex(AgentProtocolError, "finish_reason='length'"):
+                state_check(TASK, "g2", FRAMES, None, {}, provider=provider)
 
 
 class TestDefaultProviderFactory(unittest.TestCase):
