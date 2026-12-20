@@ -13,7 +13,7 @@
   15 局（seed 0–14，同一代码提交 `d5eace6`、`git_dirty=false`）：
   基线 `formal-baseline-v2` 15/15 成功、平均 100 分、5.4 步；
   `grasp_offset` `formal-grasp-offset-v2` 15/15 成功、平均 100 分、10.07 步，
-  13/15 局触发 `empty_grasp → recovery → 重抓成功`。比较器输出
+  13/15 局触发恢复并最终成功（12 次由 VLM 的 `empty_grasp` 复核触发，1 次由乙的 `no_solution` 执行错误触发）。比较器输出
   `logs/comparisons/baseline-vs-grasp_offset-v2/`，`grasp_offset_m` 0.0→0.02
   是唯一配置变量，成功率与阶段分差为 0，平均步数差为 +4.67。
 - 正式日志在本地 `logs/`（不提交 Git）。首轮 baseline 因 10 秒超时/1024 token
