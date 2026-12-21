@@ -6,10 +6,20 @@
 ## 当前状态
 
 - `eval/run.py`、`eval/logwriter.py`、`eval/config.py`、`eval/harness.py`、
-  `eval/metrics.py` 已实现；甲的环境与 `env/judge.py` 已随 PR #1 合入 main，
-  仍需乙的 `Controller`、丙的 `run_episode` 才能跑真实 15 局。
-- 当前真实入口会先检查前置接口。乙尚未实现 `Controller.reset(seed, frame_dir=None)`
-  或丁拿不到终态时，命令会直接失败，不会生成假成绩。
+  `eval/metrics.py` 已实现并随 PR #3 合入 main；甲的环境、乙的 `Controller` 和
+  丙的 `control/agent/` 闭环与真实 `VLMProvider`（PR #8）也已合入；PR #10
+  补齐 OpenCode Go 的 UA、会话头、60 秒超时和 2048 token 预算。
+- 2026-12-20 已用真实 VLM `deepseek-v4.1-flash` + 真实 MuJoCo 完成正式两轮
+  15 局（seed 0–14，同一代码提交 `d5eace6`、`git_dirty=false`）：
+  基线 `formal-baseline-v2` 15/15 成功、平均 100 分、5.4 步；
+  `grasp_offset` `formal-grasp-offset-v2` 15/15 成功、平均 100 分、10.07 步，
+  13/15 局触发恢复并最终成功（12 次由 VLM 的 `empty_grasp` 复核触发，1 次由乙的 `no_solution` 执行错误触发）。比较器输出
+  `logs/comparisons/baseline-vs-grasp_offset-v2/`，`grasp_offset_m` 0.0→0.02
+  是唯一配置变量，成功率与阶段分差为 0，平均步数差为 +4.67。
+- 正式日志在本地 `logs/`（不提交 Git）。首轮 baseline 因 10 秒超时/1024 token
+  预算出现 13 局 `agent_error`，判为无效、不纳入成绩；提升到 60 秒/2048 token
+  后重跑并得到上述结果。未配置 VLM 时默认路径仍会 `agent_error`，不回退
+  `rule-stub`；只有显式 `AGENT_PROVIDER=rule` 的冒烟才写 `model_id=rule-stub`。
 - 2026-12-18 的假数据门槛由 `eval/test_eval_pipeline.py` 覆盖：它用伪 Controller、
   伪 agent、伪 judge 跑完 3 局并验证全部产物。
 
