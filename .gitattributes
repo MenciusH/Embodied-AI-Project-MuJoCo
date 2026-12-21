@@ -1,0 +1,4 @@
+# Preserve the byte-for-byte content of the frozen formal-log CSVs.  The
+# evaluator emits them with CRLF line endings; logs/final/SHA256SUMS verifies
+# those bytes, so do not normalize line endings on checkout.
+logs/final/**/*.csv -text whitespace=cr-at-eol

@@ -1,0 +1,16 @@
+case,run_id,episode,seed,jsonl_line,event,key_fields
+offset_seed0,run_20261220_165350_formal-grasp-offset-v2,0,0,6,control_result,"step=1; grasp_offset_applied_m=[0,0.02,0]; gripper_width_m=0.08026654459497329"
+offset_seed0,run_20261220_165350_formal-grasp-offset-v2,0,0,8,control_result,step=2; gripper_width_m=0.01795168385378578
+offset_seed0,run_20261220_165350_formal-grasp-offset-v2,0,0,10,control_result,step=3; gripper_width_m=0.0022689163100671813
+offset_seed0,run_20261220_165350_formal-grasp-offset-v2,0,0,11,state_check,label=empty_grasp; confidence=0.9
+offset_seed0,run_20261220_165350_formal-grasp-offset-v2,0,0,23,control_result,step=8; gripper_width_m=0.04244107037566554
+offset_seed0,run_20261220_165350_formal-grasp-offset-v2,0,0,25,control_result,step=9; gripper_width_m=0.04217280965208198
+offset_seed0,run_20261220_165350_formal-grasp-offset-v2,0,0,33,judge,verdict=success; stage=placed; stage_score=100
+baseline_seed4,run_20261220_163934_formal-baseline-v2,4,4,8,control_result,step=2; gripper_width_m=0.04609916154538746
+baseline_seed4,run_20261220_163934_formal-baseline-v2,4,4,10,control_result,step=3; gripper_width_m=0.04505249510822154
+baseline_seed4,run_20261220_163934_formal-baseline-v2,4,4,11,state_check,label=empty_grasp; confidence=0.93
+baseline_seed4,run_20261220_163934_formal-baseline-v2,4,4,23,control_result,step=8; gripper_width_m=0.040841245295459044
+baseline_seed4,run_20261220_163934_formal-baseline-v2,4,4,33,judge,verdict=success; stage=placed; stage_score=100
+offset_seed5,run_20261220_165350_formal-grasp-offset-v2,5,5,6,control_result,"step=1; error_code=no_solution; grasp_offset_applied_m=[0,0.02,0]"
+offset_seed5,run_20261220_165350_formal-grasp-offset-v2,5,5,7,recovery,label=offset; attempt=1
+offset_seed5,run_20261220_165350_formal-grasp-offset-v2,5,5,28,judge,verdict=success; stage=placed; stage_score=100

@@ -1,0 +1,16 @@
+episode,seed,baseline_judge_verdict,variant_judge_verdict,baseline_stage_score,variant_stage_score,baseline_steps,variant_steps,baseline_termination,variant_termination,baseline_agent_claimed_success,variant_agent_claimed_success
+0,0,success,success,100,100,5,11,completed,completed,true,true
+1,1,success,success,100,100,5,11,completed,completed,true,true
+2,2,success,success,100,100,5,11,completed,completed,true,true
+3,3,success,success,100,100,5,11,completed,completed,true,true
+4,4,success,success,100,100,11,11,completed,completed,true,true
+5,5,success,success,100,100,5,9,completed,completed,true,true
+6,6,success,success,100,100,5,11,completed,completed,true,true
+7,7,success,success,100,100,5,11,completed,completed,true,true
+8,8,success,success,100,100,5,11,completed,completed,true,true
+9,9,success,success,100,100,5,11,completed,completed,true,true
+10,10,success,success,100,100,5,11,completed,completed,true,true
+11,11,success,success,100,100,5,5,completed,completed,true,true
+12,12,success,success,100,100,5,5,completed,completed,true,true
+13,13,success,success,100,100,5,11,completed,completed,true,true
+14,14,success,success,100,100,5,11,completed,completed,true,true

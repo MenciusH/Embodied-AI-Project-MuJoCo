@@ -16,7 +16,7 @@
   13/15 局触发恢复并最终成功（12 次由 VLM 的 `empty_grasp` 复核触发，1 次由乙的 `no_solution` 执行错误触发）。比较器输出
   `logs/comparisons/baseline-vs-grasp_offset-v2/`，`grasp_offset_m` 0.0→0.02
   是唯一配置变量，成功率与阶段分差为 0，平均步数差为 +4.67。
-- 正式日志在本地 `logs/`（不提交 Git）。首轮 baseline 因 10 秒超时/1024 token
+- 正式日志已整理到 `logs/final/`（见[最终日志包](../logs/final/README.md)）。首轮 baseline 因 10 秒超时/1024 token
   预算出现 13 局 `agent_error`，判为无效、不纳入成绩；提升到 60 秒/2048 token
   后重跑并得到上述结果。未配置 VLM 时默认路径仍会 `agent_error`，不回退
   `rule-stub`；只有显式 `AGENT_PROVIDER=rule` 的冒烟才写 `model_id=rule-stub`。
