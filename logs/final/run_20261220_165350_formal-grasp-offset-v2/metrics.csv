@@ -1,0 +1,16 @@
+episode,seed,judge_verdict,stage_score,steps,termination,agent_claimed_success
+0,0,success,100,11,completed,true
+1,1,success,100,11,completed,true
+2,2,success,100,11,completed,true
+3,3,success,100,11,completed,true
+4,4,success,100,11,completed,true
+5,5,success,100,9,completed,true
+6,6,success,100,11,completed,true
+7,7,success,100,11,completed,true
+8,8,success,100,11,completed,true
+9,9,success,100,11,completed,true
+10,10,success,100,11,completed,true
+11,11,success,100,5,completed,true
+12,12,success,100,5,completed,true
+13,13,success,100,11,completed,true
+14,14,success,100,11,completed,true

@@ -1,0 +1,380 @@
+{
+  "schema_version": "1.0",
+  "baseline": {
+    "path": "logs/run_20261220_163934_formal-baseline-v2",
+    "run_id": "run_20261220_163934_formal-baseline-v2",
+    "tag": "formal-baseline-v2",
+    "seed": 0,
+    "episodes": 15,
+    "config_sha256": "0b1f63977d84706f8020da6276720363c03534f889905a0c5abb7a0fa971f347",
+    "git_commit": "d5eace6d0bcd",
+    "git_dirty": false,
+    "model_id": "deepseek-v4.1-flash",
+    "prompt_version": "p1",
+    "judge_version": "1.0"
+  },
+  "variant": {
+    "path": "logs/run_20261220_165350_formal-grasp-offset-v2",
+    "run_id": "run_20261220_165350_formal-grasp-offset-v2",
+    "tag": "formal-grasp-offset-v2",
+    "seed": 0,
+    "episodes": 15,
+    "config_sha256": "4cdfffd7ddaa423703a7f666245a5bc4f173c70c94866825c2deb256c1c69547",
+    "git_commit": "d5eace6d0bcd",
+    "git_dirty": false,
+    "model_id": "deepseek-v4.1-flash",
+    "prompt_version": "p1",
+    "judge_version": "1.0"
+  },
+  "experiment_variable": {
+    "type": "config",
+    "path": "$.randomization.grasp_offset_m",
+    "baseline": 0.0,
+    "variant": 0.02,
+    "baseline_missing": false,
+    "variant_missing": false
+  },
+  "checks": {
+    "same_seed": true,
+    "same_episodes": true,
+    "same_git_commit": true,
+    "same_model_id": true,
+    "same_judge_version": true,
+    "config_differences": 1,
+    "prompt_changed": false,
+    "episodes": 15,
+    "seed": 0
+  },
+  "warnings": [
+    "本工具核对配置/seed/代码/模型/prompt 与原始日志；初始画面一致性仍应由 env 的变体检查或人工复核"
+  ],
+  "metrics": {
+    "baseline": {
+      "success_rate": 1.0,
+      "average_stage_score": 100.0,
+      "average_steps": 5.4
+    },
+    "variant": {
+      "success_rate": 1.0,
+      "average_stage_score": 100.0,
+      "average_steps": 10.066666666666666
+    },
+    "delta": {
+      "success_rate": 0.0,
+      "average_stage_score": 0.0,
+      "average_steps": 4.666666666666666
+    }
+  },
+  "paired": {
+    "both_success": 15,
+    "baseline_only": 0,
+    "variant_only": 0,
+    "both_fail": 0
+  },
+  "failure_labels": {
+    "baseline": {},
+    "variant": {}
+  },
+  "episodes": [
+    {
+      "episode": 0,
+      "seed": 0,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 1,
+      "seed": 1,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 2,
+      "seed": 2,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 3,
+      "seed": 3,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 4,
+      "seed": 4,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 5,
+      "seed": 5,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 9,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 6,
+      "seed": 6,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 7,
+      "seed": 7,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 8,
+      "seed": 8,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 9,
+      "seed": 9,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 10,
+      "seed": 10,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 11,
+      "seed": 11,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 12,
+      "seed": 12,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 13,
+      "seed": 13,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    },
+    {
+      "episode": 14,
+      "seed": 14,
+      "baseline": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 5,
+        "termination": "completed",
+        "agent_claimed_success": true
+      },
+      "variant": {
+        "judge_verdict": "success",
+        "stage": "placed",
+        "stage_score": 100,
+        "steps": 11,
+        "termination": "completed",
+        "agent_claimed_success": true
+      }
+    }
+  ]
+}

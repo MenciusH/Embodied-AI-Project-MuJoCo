@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_20261220_163934_formal-baseline-v2",
+  "status": "completed",
+  "started_at": "2026-12-20T16:39:34+08:00",
+  "finished_at": "2026-12-20T16:50:05+08:00",
+  "episodes": 15,
+  "episodes_completed": 15,
+  "seed": 0,
+  "seed_end": 14,
+  "config_path": "configs/scene.json",
+  "config_sha256": "0b1f63977d84706f8020da6276720363c03534f889905a0c5abb7a0fa971f347",
+  "tag": "formal-baseline-v2",
+  "git_commit": "d5eace6d0bcd",
+  "git_dirty": false,
+  "model_id": "deepseek-v4.1-flash",
+  "prompt_version": "p1",
+  "judge_version": "1.0"
+}
