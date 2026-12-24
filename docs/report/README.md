@@ -10,6 +10,9 @@
 - `figures/fig4_case_screenshots.png`：两个中间失败案例的原始画面；
 - `make_figures.py`：由 `logs/final/` 的正式日志重建四张图。
 
+配套的 2 分 20 秒纯仿真录屏与作业要求核对表分别见
+[`docs/demo/`](../demo/README.md) 和 [`课程要求核对表.md`](../课程要求核对表.md)。
+
 报告使用 2026-12-20 的真实 VLM + MuJoCo 两轮正式结果（见
 [`logs/final/README.md`](../../logs/final/README.md)）：基线 15/15、平均 100 分、
 5.40 步；`grasp_offset_m=0.02` 组 15/15、平均 100 分、10.07 步，13/15 局触发

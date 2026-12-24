@@ -1,0 +1,19 @@
+{
+  "source_run": "logs/run_20261224_234411_demo-recording",
+  "source_config": "configs/experiments/grasp_offset.json",
+  "seed": 0,
+  "render_camera": "global",
+  "physics_timestep_s": 0.002,
+  "physics_steps_captured": 8425,
+  "capture_stride_physics_steps": 2,
+  "frames_from_physics_steps": 4212,
+  "extra_frames": ["reset_step000", "final_controller_step011"],
+  "total_frames": 4214,
+  "video_fps": 30,
+  "video_duration_s": 140.46666666666667,
+  "playback_speed_vs_simulation": 0.12,
+  "has_audio": false,
+  "has_subtitles": false,
+  "has_text_overlay": false,
+  "recording_config_note": "limits.step_timeout_s changed from 5 to 120 s only to allow render capture; not a formal score run"
+}
