@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 2026-12-24 · 丁：补 2 分 20 秒纯仿真录屏 `docs/demo/recovery-demo.mp4`：仅 MuJoCo 全局相机连续画面，无 PPT、旁白、字幕或文字叠层；真实 VLM 的 `grasp_offset` seed 0 新运行（不计正式成绩）中 `empty_grasp 0.93` → 恢复 → 重抓 → `placed 100`，11 步。同时新增 `docs/demo/README.md`、`docs/demo/recording_run/` 单局证据与逐条[课程要求核对表](docs/课程要求核对表.md)。核对结论：可提交材料齐备；逐字仍有一项未完全满足——任务拆解是固定三段模板、VLM 只做状态复核（报告 §4 与 #12 已披露）。课堂 5 分钟汇报与问答仍待现场完成。
+
 - 2026-12-21 · 丁：PR #7 合入 main（`1e4e97c`），正式两轮结果与 OpenCode Go 适配说明进入主线；整理 `logs/final/`，入库两轮正式 30 局的原始 JSONL/图片、对照输出、报告关键帧、初始帧 SHA-256 与案例证据；新增 6 页课程报告与可复现图表 `docs/report/`。报告明确：正式 15 局无终局失败，两个案例是已恢复的中间失败；当前子目标拆解为固定模板，VLM 负责运行时状态复核。
 
 - 2026-12-20 · 丁：PR #10 合入（OpenCode Go 的 UA、`x-opencode-session`、60 秒超时、2048 token 预算）。用真实 VLM `deepseek-v4.1-flash` + 真实 MuJoCo 完成两轮正式 15 局：baseline 15/15、100 分、5.4 步；`grasp_offset` 15/15、100 分、10.07 步（13/15 局触发恢复并最终成功：12 次由 VLM `empty_grasp` 复核触发，1 次由乙 `no_solution` 触发）；`eval.compare` 单变量检查通过。首轮 baseline 因 10 秒超时/1024 token 预算 13 局 `agent_error`，判无效且未计入成绩。日志与比较结果未入库。

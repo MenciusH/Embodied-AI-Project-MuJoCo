@@ -2,3 +2,5 @@
 # evaluator emits them with CRLF line endings; logs/final/SHA256SUMS verifies
 # those bytes, so do not normalize line endings on checkout.
 logs/final/**/*.csv -text whitespace=cr-at-eol
+# The recording evidence copies the evaluator CSVs byte-for-byte as well.
+docs/demo/recording_run/*.csv -text whitespace=cr-at-eol

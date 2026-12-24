@@ -60,6 +60,7 @@ README 由丁继续维护；各人先补自己目录下的接口桩，再实现�
 - `VLMProvider` 已按 OpenCode Go 要求补齐 UA、稳定 `x-opencode-session`、60 秒超时和 2048 token 预算（PR #10）。真实 `deepseek-v4.1-flash` + 真实 MuJoCo 已完成两轮正式 15 局（seed 0–14，代码提交 `d5eace6`，`git_dirty=false`）：基线 **15/15、平均 100 分、5.4 步**；`grasp_offset` **15/15、平均 100 分、10.07 步**，其中 **13/15 局**触发恢复并最终成功（12 次由 VLM 的 `empty_grasp` 复核触发，1 次由乙的 `no_solution` 执行错误触发）。对照比较器确认唯一变量是 `randomization.grasp_offset_m` 0.0→0.02。
 - 丁的 `eval/` 已实现评测循环、统一日志写入器、指标与失败统计、单变量对照比较器，接入方式见[评测说明](eval/README.md)；`python3 -m unittest discover -s eval -t .` 跑 32 项单元测试。环境测试 27 项、control 46 项（含 28 项 agent/provider）通过；真实环境依赖见 [env/README.md](env/README.md) 的 Python 3.11 / LIBERO 安装说明。两轮正式 30 局原始日志、比较输出与报告关键帧已整理到[最终日志包](logs/final/README.md)；筛选后的日志由 `git add -f` 单独入库。
 - 2026-12-21 生成 6 页课程报告：[PDF](docs/report/embodied-ai-course-report.pdf) · [DOCX](docs/report/embodied-ai-course-report.docx)。报告含系统架构图、恢复状态机、两组 15 局主结果、逐 seed 步数图与两个已恢复的中间失败案例；图表可由 [make_figures.py](docs/report/make_figures.py) 从最终日志重建。
+- 2026-12-24 补 2 分 20 秒[仿真录屏](docs/demo/recovery-demo.mp4)：仅 MuJoCo 全局相机的连续画面，无 PPT、旁白、字幕。真实 VLM 的 `grasp_offset` seed 0 新运行中 step 3 `empty_grasp 0.93` → 恢复 → 重抓 → `judge placed 100`（11 步，1 次恢复成功）。说明与录制证据见 [docs/demo/README.md](docs/demo/README.md)，逐条要求核对见[课程要求核对表](docs/课程要求核对表.md)。
 - `make lint` 检查 AGENTS.md 的 200 行 / 8000 字符上限；`make verify` 同时做编译、lint 和评测 CLI 冒烟检查。
 
 ## 开始工作

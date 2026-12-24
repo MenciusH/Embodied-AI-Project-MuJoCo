@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_20261224_234411_demo-recording",
+  "episodes": 1,
+  "seed": 0,
+  "config_sha256": "685ba487436800a4e69e2e85d759688a4c7bf3ad8b70bfae6b66defd8aa4e586",
+  "success_rate": 1.0,
+  "average_stage_score": 100.0,
+  "average_steps": 11.0,
+  "successes": 1,
+  "failed_episodes": 0,
+  "model_id": "deepseek-v4.1-flash",
+  "prompt_version": "p1",
+  "judge_version": "1.0",
+  "git_commit": "ba9409673fd6",
+  "tag": "demo-recording",
+  "agent_judge_agreement_rate": 1.0,
+  "recovery_episodes": 1,
+  "recovery_successes": 1,
+  "failure_labels": {},
+  "terminations": {
+    "completed": 1
+  },
+  "generated_at": "2026-12-24T23:45:07+08:00"
+}
